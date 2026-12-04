@@ -37,7 +37,7 @@ class IacRouteTrackerExtension extends InAppConsoleExtension {
   String get name => 'Route Tracker';
 
   @override
-  String get version => '2.1.2';
+  String get version => '2.2.0';
 
   @override
   String get description => 'Track app navigation routes and deep links';
@@ -50,6 +50,40 @@ class IacRouteTrackerExtension extends InAppConsoleExtension {
 
   @override
   void onDispose() {}
+
+  /// Shares the current route, the live route stack (bottom to top) and the
+  /// navigation history (oldest first).
+  ///
+  /// Route payloads that are not `String`, `num` or `bool` are converted via
+  /// `toString()`.
+  @override
+  Future<Map<String, dynamic>> captureData() async {
+    final stack = observer.routeStack;
+    return {
+      'current_route': stack.isEmpty ? null : stack.last.routeName,
+      'route_stack': stack
+          .map((entry) => {
+                'name': entry.routeName,
+                if (entry.payload != null)
+                  'payload': _encodablePayload(entry.payload),
+              })
+          .toList(),
+      'route_history': observer.routeHistory
+          .map((entry) => {
+                'action': entry.isPush ? 'push' : 'pop',
+                'name': entry.routeName,
+                'timestamp': entry.timestamp.toIso8601String(),
+                if (entry.payload != null)
+                  'payload': _encodablePayload(entry.payload),
+              })
+          .toList(),
+    };
+  }
+
+  static Object? _encodablePayload(Object? payload) =>
+      payload is String || payload is num || payload is bool
+          ? payload
+          : payload.toString();
 
   @override
   Widget buildWidget(BuildContext context) {
