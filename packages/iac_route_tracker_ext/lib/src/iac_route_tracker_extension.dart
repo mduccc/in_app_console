@@ -37,7 +37,7 @@ class IacRouteTrackerExtension extends InAppConsoleExtension {
   String get name => 'Route Tracker';
 
   @override
-  String get version => '2.2.0';
+  String get version => '2.1.2';
 
   @override
   String get description => 'Track app navigation routes and deep links';

@@ -362,7 +362,7 @@ class LogStatisticsExtension extends InAppConsoleExtension {
   String get name => 'Log Statistics';
 
   @override
-  String get version => '2.2.0';
+  String get version => '2.1.2';
 
   @override
   String get description => 'View log statistics and analytics';
