@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iac_snapshot_ext/iac_snapshot_ext.dart';
+import 'package:iac_snapshot_ext/src/iac_snapshot_ui_utils.dart';
 import 'package:in_app_console/in_app_console.dart';
 
 void main() {
@@ -250,6 +251,14 @@ void main() {
     });
   });
 
+  group('GIVEN pluralize', () {
+    test('WHEN count is 1 THEN the noun is singular, otherwise plural', () {
+      expect(pluralize(0, 'log'), '0 logs');
+      expect(pluralize(1, 'error'), '1 error');
+      expect(pluralize(2, 'extension'), '2 extensions');
+    });
+  });
+
   group('GIVEN the snapshot widget', () {
     testWidgets(
         'WHEN tapping Take Snapshot and the snapshot tile THEN the detail screen shows extension data',
@@ -274,10 +283,10 @@ void main() {
 
       // Assert
       expect(find.text('Snapshots (1)'), findsOneWidget);
-      expect(find.text('0 logs · 1 extensions'), findsOneWidget);
+      expect(find.text('0 logs · 1 extension'), findsOneWidget);
 
       // Act
-      await tester.tap(find.text('0 logs · 1 extensions'));
+      await tester.tap(find.text('0 logs · 1 extension'));
       await tester.pumpAndSettle();
 
       // Assert
