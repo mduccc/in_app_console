@@ -1,0 +1,24 @@
+import 'package:flutter/material.dart';
+import 'package:in_app_console/in_app_console.dart';
+
+String _two(int value) => value.toString().padLeft(2, '0');
+
+/// Formats [time] as `HH:mm:ss`.
+String formatTime(DateTime time) =>
+    '${_two(time.hour)}:${_two(time.minute)}:${_two(time.second)}';
+
+/// Formats [time] as `yyyy-MM-dd HH:mm:ss`.
+String formatDateTime(DateTime time) =>
+    '${time.year}-${_two(time.month)}-${_two(time.day)} ${formatTime(time)}';
+
+/// Color of a log type, consistent with the console screen.
+Color logTypeColor(InAppLoggerType type) {
+  switch (type) {
+    case InAppLoggerType.info:
+      return Colors.green;
+    case InAppLoggerType.warning:
+      return Colors.orange;
+    case InAppLoggerType.error:
+      return Colors.red;
+  }
+}

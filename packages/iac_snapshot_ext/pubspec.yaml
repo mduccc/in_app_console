@@ -1,0 +1,20 @@
+name: iac_snapshot_ext
+description: "Snapshot extension for in_app_console. Capture console logs and data shared by other extensions into a single point-in-time report, then copy it as JSON."
+version: 1.0.0
+repository: https://github.com/mduccc/in_app_console/tree/main/packages/iac_snapshot_ext
+
+environment:
+  sdk: ^3.5.4
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  in_app_console: ^3.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
