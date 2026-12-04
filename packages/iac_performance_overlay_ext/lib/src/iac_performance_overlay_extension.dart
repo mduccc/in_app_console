@@ -39,7 +39,7 @@ class IacPerformanceOverlayExtension extends InAppConsoleExtension {
   String get name => 'Performance Overlay';
 
   @override
-  String get version => '1.1.2';
+  String get version => '1.2.0';
 
   @override
   String get description => 'Real-time FPS, CPU, and memory overlay';
@@ -69,6 +69,14 @@ class IacPerformanceOverlayExtension extends InAppConsoleExtension {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_prefKey, overlayVisible.value);
   }
+
+  /// Shares the latest FPS, CPU and memory metrics and whether the overlay is
+  /// visible. Metrics are `0` until the first sample (taken every second).
+  @override
+  Future<Map<String, dynamic>> captureData() async => {
+        ...service.latest.toJson(),
+        'overlay_visible': overlayVisible.value,
+      };
 
   @override
   Widget buildWidget(BuildContext context) {
