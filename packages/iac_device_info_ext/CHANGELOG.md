@@ -1,27 +1,4 @@
-## 2.1.2
+## 2.2.0
 
-* Bump in_app_console dependency to ^3.2.0
+* Implement `captureData()` — shares device information, screen resolution and pixel ratio with other extensions (e.g. `iac_snapshot_ext`)
 
-## 2.1.1
-
-* Bump in_app_console dependency to ^3.1.1
-
-## 2.1.0
-
-* UI redesign
-
-## 2.0.1
-
-* Bump patch version.
-
-## 2.0.0
-
-* Update `in_app_console` dependency to `^3.0.0`.
-
-## 1.0.1
-
-* Corrected README.md
-
-## 1.0.0
-
-* Initial release

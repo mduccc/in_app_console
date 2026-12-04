@@ -18,7 +18,7 @@ class IacDeviceInfoExtension extends InAppConsoleExtension {
   String get name => 'Device Info';
 
   @override
-  String get version => '2.1.2';
+  String get version => '2.2.0';
 
   @override
   String get description => 'Display device information and system specs';
@@ -76,6 +76,33 @@ class IacDeviceInfoExtension extends InAppConsoleExtension {
   @override
   Widget buildWidget(BuildContext context) {
     return IacDeviceInfoWidget(deviceInfoFuture: _deviceInfoFuture);
+  }
+
+  /// Shares the device information and, when available, the screen
+  /// resolution and pixel ratio of the app's view.
+  @override
+  Future<Map<String, dynamic>> captureData() async {
+    final info = await _deviceInfoFuture;
+    final dispatcher = WidgetsBinding.instance.platformDispatcher;
+    final view = dispatcher.implicitView ??
+        (dispatcher.views.isEmpty ? null : dispatcher.views.first);
+    return {
+      ...info.toJson(),
+      if (view != null) ...screenInfo(view.physicalSize, view.devicePixelRatio),
+    };
+  }
+
+  /// Screen resolution (physical and logical) and pixel ratio, in the same
+  /// format as the extension's UI.
+  @visibleForTesting
+  static Map<String, dynamic> screenInfo(Size physicalSize, double ratio) {
+    final logical = physicalSize / ratio;
+    return {
+      'screen_resolution':
+          '${physicalSize.width.toStringAsFixed(0)} x ${physicalSize.height.toStringAsFixed(0)} px '
+              '(${logical.width.toStringAsFixed(0)} x ${logical.height.toStringAsFixed(0)} logical)',
+      'pixel_ratio': ratio.toStringAsFixed(2),
+    };
   }
 
   @override
