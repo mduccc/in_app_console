@@ -151,6 +151,7 @@ Several official extensions are available on pub.dev:
 - **[iac_device_info_ext](https://pub.dev/packages/iac_device_info_ext)** - Display device information (platform, OS version, model, RAM, architecture)
 - **[iac_route_tracker_ext](https://pub.dev/packages/iac_route_tracker_ext)** - Track navigation routes, route stack, and payloads
 - **[iac_performance_overlay_ext](https://pub.dev/packages/iac_performance_overlay_ext)** - Monitor FPS, CPU usage, and memory consumption via a draggable floating overlay
+- **[iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)** - Capture logs and data shared by other extensions into a single point-in-time report, copyable as JSON
 
 To use an extension, add it to your `pubspec.yaml` and register it with the console:
 
@@ -250,7 +251,8 @@ class LogStatisticsExtension extends InAppConsoleExtension {
 - **Unique IDs**: Use reverse domain notation (e.g., `com.yourcompany.extension_name`)
 - **Custom Icons**: Provide a custom icon widget (Icon, Image, etc.) to visually identify your extension
 - **Widget Building**: Keep extensions performant and avoid heavy operations in `buildWidget()`
-- **Access Console Data**: Use the `InAppConsoleExtensionContext` provided in `onInit()` to access log data via `extensionContext.history`
+- **Access Console Data**: Use the `InAppConsoleExtensionContext` provided in `onInit()` to access data owned by the console: `extensionContext.stream`, `extensionContext.history` and `extensionContext.extensions`
+- **Share Extension Data**: Override `captureData()` to expose a JSON-encodable copy of your extension's own data; other extensions read it via `extensionContext.extensions` (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext))
 - **Context Access**: Use the provided `BuildContext` in `buildWidget()` for theming and navigation
 
 ## Roadmap
@@ -264,4 +266,4 @@ Extension packages:
 - [x] **[iac_device_info_ext](https://pub.dev/packages/iac_device_info_ext)** **Published** - Display device information (platform, OS version, model, RAM, architecture)
 - [x] **[iac_route_tracker_ext](https://pub.dev/packages/iac_route_tracker_ext)** **Published** - Track navigation routes, route stack, and payloads
 - [x] **[iac_performance_overlay_ext](https://pub.dev/packages/iac_performance_overlay_ext)** **Published** - Monitor FPS, CPU usage, and memory consumption via a draggable floating overlay
-- [ ] **iac_snapshot_ext** - One-tap diagnostic snapshot that freezes the app state at the captured moment (logs, route stack, device info, and extension data) into a single report, then share or save to file
+- [x] **[iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)** - One-tap diagnostic snapshot that freezes the console logs and the data shared by other extensions at the captured moment into a single report, copyable as JSON
