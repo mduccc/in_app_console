@@ -34,7 +34,7 @@ final class IacNetworkInspectorExtImpl
       'An extension to inspect network requests made using Dio.';
 
   @override
-  String get version => '2.1.1';
+  String get version => '2.1.2';
 
   @override
   Widget get icon => const Icon(Icons.network_check);
@@ -77,6 +77,11 @@ final class IacNetworkInspectorExtImpl
       },
     );
   }
+
+  /// Required because this class `implements` [InAppConsoleExtension].
+  /// No data is shared yet.
+  @override
+  Future<Map<String, dynamic>> captureData() async => {};
 
   @override
   void onDispose() {

@@ -7,6 +7,7 @@ import 'package:iac_export_logs_ext/iac_export_logs_ext.dart';
 import 'package:iac_network_inspector_ext/iac_network_inspector_ext.dart';
 import 'package:iac_performance_overlay_ext/iac_performance_overlay_ext.dart';
 import 'package:iac_route_tracker_ext/iac_route_tracker_ext.dart';
+import 'package:iac_snapshot_ext/iac_snapshot_ext.dart';
 import 'package:iac_statistics_ext/iac_statistics_ext.dart';
 import 'package:in_app_console/in_app_console.dart';
 
@@ -207,6 +208,7 @@ class MicroFrontendApp {
     InAppConsole.instance
         .registerExtension(IacRouteTrackerExtension(observer: routeTracker));
     InAppConsole.instance.registerExtension(performanceOverlay);
+    InAppConsole.instance.registerExtension(IacSnapshotExtension());
   }
 }
 

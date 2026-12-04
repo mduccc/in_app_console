@@ -121,4 +121,26 @@ abstract class InAppConsoleExtension {
   /// }
   /// ```
   Widget buildWidget(BuildContext context);
+
+  /// Captures a point-in-time copy of the data owned by this extension so
+  /// that other extensions (e.g. a snapshot or report extension) can read it
+  /// via [InAppConsoleExtensionContext.extensions].
+  ///
+  /// Override to share data. Returned values should be JSON-encodable
+  /// (`String`, `num`, `bool`, `null`, `List` or `Map<String, dynamic>`).
+  ///
+  /// The default implementation returns an empty map, meaning the extension
+  /// shares no data.
+  ///
+  /// Example:
+  /// ```dart
+  /// @override
+  /// Future<Map<String, dynamic>> captureData() async => {
+  ///   'current_route': _currentRoute,
+  ///   'route_stack': _routeStack,
+  /// };
+  /// ```
+  Future<Map<String, dynamic>> captureData() {
+    return Future.value({});
+  }
 }

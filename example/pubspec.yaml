@@ -51,6 +51,8 @@ dependencies:
     path: ../packages/iac_route_tracker_ext
   iac_performance_overlay_ext:
     path: ../packages/iac_performance_overlay_ext
+  iac_snapshot_ext:
+    path: ../packages/iac_snapshot_ext
 
 dev_dependencies:
   flutter_test:
