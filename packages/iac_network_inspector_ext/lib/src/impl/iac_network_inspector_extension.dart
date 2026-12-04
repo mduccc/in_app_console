@@ -34,7 +34,7 @@ final class IacNetworkInspectorExtImpl
       'An extension to inspect network requests made using Dio.';
 
   @override
-  String get version => '2.1.2';
+  String get version => '2.2.0';
 
   @override
   Widget get icon => const Icon(Icons.network_check);
@@ -78,10 +78,35 @@ final class IacNetworkInspectorExtImpl
     );
   }
 
-  /// Required because this class `implements` [InAppConsoleExtension].
-  /// No data is shared yet.
+  /// Maximum number of requests shared by [captureData].
+  static const captureLimit = 50;
+
+  /// Shares request totals and a summary of the latest [captureLimit]
+  /// requests (oldest first).
+  ///
+  /// Headers and bodies are excluded because they may contain credentials
+  /// or personal data.
   @override
-  Future<Map<String, dynamic>> captureData() async => {};
+  Future<Map<String, dynamic>> captureData() async {
+    final recent = _history.length > captureLimit
+        ? _history.sublist(_history.length - captureLimit)
+        : List<IacNetworkRS>.of(_history);
+    return {
+      'total_requests': _history.length,
+      'failed_requests': _history.where((rs) => rs.response.hasError).length,
+      'requests': recent.map(_summaryOf).toList(),
+    };
+  }
+
+  static Map<String, dynamic> _summaryOf(IacNetworkRS rs) => {
+        'tag': rs.dioTag,
+        'method': rs.request.method,
+        'url': rs.url,
+        'status_code': rs.response.statusCode,
+        'duration_ms': rs.response.duration,
+        'sent_time': rs.request.sentTime.toIso8601String(),
+        if (rs.response.error != null) 'error': rs.response.error!.message,
+      };
 
   @override
   void onDispose() {

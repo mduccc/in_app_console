@@ -27,3 +27,14 @@ networkInspector.addDio(DioWrapper(
   tag: 'Payment API',
 ));
 ```
+
+## Shared data
+
+Implements `captureData()`, so other extensions (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)) can read:
+
+| Key | Description |
+| --- | --- |
+| `total_requests`, `failed_requests` | Request totals |
+| `requests` | Latest 50 requests, oldest first: `tag`, `method`, `url`, `status_code`, `duration_ms`, `sent_time`, `error` |
+
+Headers and bodies are excluded because they may contain credentials or personal data.
