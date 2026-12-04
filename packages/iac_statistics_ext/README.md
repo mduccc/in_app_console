@@ -33,3 +33,13 @@ InAppConsole.instance.registerExtension(LogStatisticsExtension());
 ## Clear history
 
 Tap the trash icon in the extension header to clear persisted log history.
+
+## Shared data
+
+Implements `captureData()`, so other extensions (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)) can read:
+
+| Key | Description |
+| --- | --- |
+| `total`, `info`, `warning`, `error` | Log counts of the persisted history (up to 500 entries, across sessions) |
+| `top_errors` | 10 most frequent warning/error groups (TF-IDF): `message`, `type`, `count`, `last_seen` |
+| `module_health` | Per label: `info`, `warning`, `error`, `score` (0–1) |

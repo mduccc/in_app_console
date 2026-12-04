@@ -114,6 +114,20 @@ class LogAnalytics {
     return map;
   }
 
+  /// The [limit] most frequent warning/error groups, most frequent first.
+  static List<StatsErrorGroup> topErrorGroups(
+    List<InAppLoggerData> logs,
+    GroupingAlgorithm algorithm, {
+    int limit = 10,
+  }) {
+    final groups = algorithm == GroupingAlgorithm.tfidf
+        ? computeErrorGroupsTfIdf(logs)
+        : computeErrorGroups(logs);
+    return (groups.values.toList()..sort((a, b) => b.count.compareTo(a.count)))
+        .take(limit)
+        .toList();
+  }
+
   @visibleForTesting
   static List<StatsTimeBucket> buildTimeBuckets(List<InAppLoggerData> logs) {
     if (logs.length < 2) return [];
@@ -348,7 +362,7 @@ class LogStatisticsExtension extends InAppConsoleExtension {
   String get name => 'Log Statistics';
 
   @override
-  String get version => '2.1.2';
+  String get version => '2.2.0';
 
   @override
   String get description => 'View log statistics and analytics';
@@ -480,6 +494,40 @@ class LogStatisticsExtension extends InAppConsoleExtension {
     _controller.close();
   }
 
+  /// Shares the statistics of the persisted log history (up to 500 entries,
+  /// across app sessions): counts by type, the 10 most frequent warning/error
+  /// groups (TF-IDF grouping) and module health.
+  @override
+  Future<Map<String, dynamic>> captureData() async {
+    final logs = List<InAppLoggerData>.of(_logs);
+    int countOf(InAppLoggerType type) =>
+        logs.where((log) => log.type == type).length;
+
+    return {
+      'total': logs.length,
+      'info': countOf(InAppLoggerType.info),
+      'warning': countOf(InAppLoggerType.warning),
+      'error': countOf(InAppLoggerType.error),
+      'top_errors': LogAnalytics.topErrorGroups(logs, GroupingAlgorithm.tfidf)
+          .map((group) => {
+                'message': group.message,
+                'type': group.type.name,
+                'count': group.count,
+                'last_seen': group.lastSeen.toIso8601String(),
+              })
+          .toList(),
+      'module_health': LogAnalytics.computeModuleHealth(logs)
+          .map((module) => {
+                'label': module.label,
+                'info': module.infos,
+                'warning': module.warnings,
+                'error': module.errors,
+                'score': double.parse(module.score.toStringAsFixed(2)),
+              })
+          .toList(),
+    };
+  }
+
   @override
   Widget buildWidget(BuildContext context) {
     return _StatisticsPanel(
@@ -542,13 +590,7 @@ class _StatisticsPanelState extends State<_StatisticsPanel> {
     final warn = logs.where((l) => l.type == InAppLoggerType.warning).length;
     final err = logs.where((l) => l.type == InAppLoggerType.error).length;
 
-    final errorGroups = _groupingAlgorithm == GroupingAlgorithm.tfidf
-        ? LogAnalytics.computeErrorGroupsTfIdf(logs)
-        : LogAnalytics.computeErrorGroups(logs);
-    final topErrors = (errorGroups.values.toList()
-          ..sort((a, b) => b.count.compareTo(a.count)))
-        .take(10)
-        .toList();
+    final topErrors = LogAnalytics.topErrorGroups(logs, _groupingAlgorithm);
 
     final buckets = LogAnalytics.buildTimeBuckets(logs);
     final moduleHealth = LogAnalytics.computeModuleHealth(logs);
