@@ -1,3 +1,9 @@
+## 3.2.0
+
+* Added `InAppConsoleExtension.captureData()` — optional, returns a `Future<Map<String, dynamic>>` (JSON-encodable, default `{}`) so an extension can share its own data with other extensions
+* Added `InAppConsoleExtensionContext.extensions` — read-only list of registered extensions, in registration order
+* **Note:** classes that `implements` (rather than `extends`) `InAppConsoleExtension` or `InAppConsoleExtensionContext` must implement the new member
+
 ## 3.1.1
 
 * Copy icon in log list animates to a checkmark for 2 seconds after copying, then resets
