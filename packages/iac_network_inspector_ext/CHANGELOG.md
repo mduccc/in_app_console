@@ -1,3 +1,8 @@
+## 2.1.2
+
+* Bump in_app_console dependency to ^3.2.0
+* Implement `captureData()` required by `InAppConsoleExtension` (no data shared yet)
+
 ## 2.1.1
 
 * Bump in_app_console dependency to ^3.1.1
