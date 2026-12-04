@@ -2,6 +2,7 @@
 
 * Bump in_app_console dependency to ^3.2.0
 * Implement `captureData()` — shares request totals and a summary of the latest 50 requests with other extensions (e.g. `iac_snapshot_ext`); headers and bodies are excluded
+* Fix request `sentTime`, which recorded the time the response arrived instead of the time the request was sent
 
 ## 2.1.1
 

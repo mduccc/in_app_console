@@ -77,6 +77,32 @@ void main() {
     });
 
     test(
+        'WHEN a response is delayed THEN sent_time is the time the request was sent',
+        () async {
+      // Arrange
+      dioAdapter.onGet(
+        'https://api.example.com/slow',
+        (server) => server.reply(
+          200,
+          {},
+          delay: const Duration(milliseconds: 300),
+        ),
+      );
+      final before = DateTime.now();
+      await dio.get('https://api.example.com/slow');
+      await Future<void>.delayed(Duration.zero);
+
+      // Act
+      final data = await extension.captureData();
+
+      // Assert
+      final request = (data['requests'] as List).single;
+      final sentTime = DateTime.parse(request['sent_time'] as String);
+      expect(sentTime.difference(before).inMilliseconds, lessThan(150));
+      expect(request['duration_ms'], greaterThanOrEqualTo(300));
+    });
+
+    test(
         'WHEN more requests than captureLimit were made THEN only the latest are summarised',
         () async {
       // Arrange
