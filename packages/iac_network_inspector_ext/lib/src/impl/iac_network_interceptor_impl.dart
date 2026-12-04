@@ -32,8 +32,10 @@ final class IacNetworkInterceptorImpl extends IacNetworkInterceptor {
     final requestData = _requestDataMap.remove(response.requestOptions);
 
     if (requestData != null) {
-      final networkRequest =
-          IacNetworkRequest.fromRequestOptions(response.requestOptions);
+      final networkRequest = IacNetworkRequest.fromRequestOptions(
+        response.requestOptions,
+        sentTime: requestData.requestTime,
+      );
       final networkResponse = IacNetworkResponse.fromResponse(
         response,
         requestData.requestTime,
@@ -57,8 +59,10 @@ final class IacNetworkInterceptorImpl extends IacNetworkInterceptor {
     final requestData = _requestDataMap.remove(err.requestOptions);
 
     if (requestData != null) {
-      final networkRequest =
-          IacNetworkRequest.fromRequestOptions(err.requestOptions);
+      final networkRequest = IacNetworkRequest.fromRequestOptions(
+        err.requestOptions,
+        sentTime: requestData.requestTime,
+      );
       final networkResponse = IacNetworkResponse.fromError(
         err,
         requestData.requestTime,

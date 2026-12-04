@@ -192,8 +192,8 @@ class _SnapshotTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${report.logs.length} logs · '
-                    '${report.extensionData.length} extensions',
+                    '${pluralize(report.logs.length, 'log')} · '
+                    '${pluralize(report.extensionData.length, 'extension')}',
                     style: TextStyle(fontSize: 11, color: Colors.grey[500]),
                   ),
                 ],
@@ -208,7 +208,7 @@ class _SnapshotTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  '$errorCount errors',
+                  pluralize(errorCount, 'error'),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,

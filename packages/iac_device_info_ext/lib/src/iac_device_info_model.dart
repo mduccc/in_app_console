@@ -17,6 +17,17 @@ class IacDeviceInfoModel {
   final String totalRam;
   final String? additionalInfo;
 
+  /// JSON representation of this model.
+  Map<String, dynamic> toJson() => {
+        'platform': platform,
+        'os_version': osVersion,
+        'model': model,
+        if (manufacturer.isNotEmpty) 'manufacturer': manufacturer,
+        'architecture': architecture,
+        'total_ram': totalRam,
+        if (additionalInfo != null) 'additional_info': additionalInfo,
+      };
+
   String toFormattedString({
     required String screenResolution,
     required String pixelRatio,

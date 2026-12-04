@@ -25,6 +25,14 @@ class IacPerformanceData {
     totalMemory: 0,
   );
 
+  /// JSON representation of these metrics.
+  Map<String, dynamic> toJson() => {
+        'fps': fps,
+        'cpu_usage_percent': cpuUsage,
+        'used_memory_bytes': usedMemory,
+        'total_memory_bytes': totalMemory,
+      };
+
   String get fpsLabel => fps.toStringAsFixed(0);
 
   String get cpuLabel => '${cpuUsage.toStringAsFixed(1)}%';

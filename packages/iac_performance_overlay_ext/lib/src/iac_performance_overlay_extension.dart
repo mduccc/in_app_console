@@ -70,6 +70,14 @@ class IacPerformanceOverlayExtension extends InAppConsoleExtension {
     await prefs.setBool(_prefKey, overlayVisible.value);
   }
 
+  /// Shares the latest FPS, CPU and memory metrics and whether the overlay is
+  /// visible. Metrics are `0` until the first sample (taken every second).
+  @override
+  Future<Map<String, dynamic>> captureData() async => {
+        ...service.latest.toJson(),
+        'overlay_visible': overlayVisible.value,
+      };
+
   @override
   Widget buildWidget(BuildContext context) {
     return _PerformancePanel(

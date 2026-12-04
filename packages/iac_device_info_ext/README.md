@@ -17,3 +17,12 @@ InAppConsole.instance.registerExtension(
   IacDeviceInfoExtension(),
 );
 ```
+
+## Shared data
+
+Implements `captureData()`, so other extensions (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)) can read:
+
+| Key | Description |
+| --- | --- |
+| `platform`, `os_version`, `model`, `manufacturer`, `architecture`, `total_ram`, `additional_info` | Device information shown in the extension |
+| `screen_resolution`, `pixel_ratio` | Screen resolution (physical and logical) and pixel ratio |
