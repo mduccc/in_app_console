@@ -78,6 +78,11 @@ final class IacNetworkInspectorExtImpl
     );
   }
 
+  /// Required because this class `implements` [InAppConsoleExtension].
+  /// No data is shared yet.
+  @override
+  Future<Map<String, dynamic>> captureData() async => {};
+
   @override
   void onDispose() {
     // Remove interceptors from all Dio instances

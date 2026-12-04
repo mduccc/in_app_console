@@ -1257,6 +1257,104 @@ void main() {
         expect(extension3.disposeCalled, isTrue);
       });
     });
+
+    group('GIVEN extension data sharing', () {
+      test(
+          'WHEN an extension does not override captureData THEN it returns an empty map',
+          () async {
+        // Arrange
+        final extension = TestExtension();
+
+        // Act
+        final data = await extension.captureData();
+
+        // Assert
+        expect(data, isEmpty);
+      });
+
+      test(
+          'WHEN an extension overrides captureData THEN it returns its own data',
+          () async {
+        // Arrange
+        final extension = DataSharingTestExtension();
+
+        // Act
+        final data = await extension.captureData();
+
+        // Assert
+        expect(data, equals({'key': 'value', 'count': 1}));
+      });
+
+      test(
+          'WHEN reading context.extensions THEN it returns registered extensions in registration order',
+          () {
+        // Arrange
+        final reader = ContextCapturingTestExtension();
+        final extension1 = TestExtension();
+        final extension2 = DataSharingTestExtension();
+
+        // Act
+        console.registerExtension(reader);
+        console.registerExtension(extension1);
+        console.registerExtension(extension2);
+
+        // Assert
+        final extensions = reader.extensionContext!.extensions;
+        expect(extensions.map((e) => e.id).toList(), [
+          'context_capturing_test_extension',
+          'test_extension',
+          'data_sharing_test_extension',
+        ]);
+      });
+
+      test(
+          'WHEN an extension is unregistered THEN it is no longer in context.extensions',
+          () {
+        // Arrange
+        final reader = ContextCapturingTestExtension();
+        final extension = DataSharingTestExtension();
+        console.registerExtension(reader);
+        console.registerExtension(extension);
+
+        // Act
+        console.unregisterExtension(extension);
+
+        // Assert
+        final extensions = reader.extensionContext!.extensions;
+        expect(extensions.any((e) => e.id == extension.id), isFalse);
+      });
+
+      test('WHEN modifying context.extensions THEN it throws UnsupportedError',
+          () {
+        // Arrange
+        final reader = ContextCapturingTestExtension();
+        console.registerExtension(reader);
+
+        // Act & Assert
+        expect(
+          () => reader.extensionContext!.extensions.add(TestExtension()),
+          throwsUnsupportedError,
+        );
+        expect(console.getExtensions().length, equals(1));
+      });
+
+      test(
+          'WHEN reading another extension data via context THEN captureData returns that data',
+          () async {
+        // Arrange
+        final reader = ContextCapturingTestExtension();
+        console.registerExtension(reader);
+        console.registerExtension(DataSharingTestExtension());
+
+        // Act
+        final other = reader.extensionContext!.extensions
+            .firstWhere((e) => e.id == 'data_sharing_test_extension');
+        final data = await other.captureData();
+
+        // Assert
+        expect(data, equals({'key': 'value', 'count': 1}));
+      });
+    });
   });
 
   group('isConsoleVisibleStream', () {
@@ -1501,6 +1599,49 @@ class TestExtensionWithDescription extends InAppConsoleExtension {
 
   @override
   String get description => 'A test extension with description';
+
+  @override
+  Widget buildWidget(BuildContext context) {
+    return Container();
+  }
+}
+
+class DataSharingTestExtension extends InAppConsoleExtension {
+  @override
+  String get id => 'data_sharing_test_extension';
+
+  @override
+  String get name => 'Data Sharing Test Extension';
+
+  @override
+  String get version => '1.0.0';
+
+  @override
+  Future<Map<String, dynamic>> captureData() async =>
+      {'key': 'value', 'count': 1};
+
+  @override
+  Widget buildWidget(BuildContext context) {
+    return Container();
+  }
+}
+
+class ContextCapturingTestExtension extends InAppConsoleExtension {
+  InAppConsoleExtensionContext? extensionContext;
+
+  @override
+  String get id => 'context_capturing_test_extension';
+
+  @override
+  String get name => 'Context Capturing Test Extension';
+
+  @override
+  String get version => '1.0.0';
+
+  @override
+  void onInit(InAppConsoleExtensionContext extensionContext) {
+    this.extensionContext = extensionContext;
+  }
 
   @override
   Widget buildWidget(BuildContext context) {

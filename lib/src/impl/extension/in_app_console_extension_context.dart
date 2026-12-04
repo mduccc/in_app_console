@@ -23,4 +23,8 @@ class InAppConsoleExtensionContextImpl implements InAppConsoleExtensionContext {
 
   @override
   List<InAppLoggerData> get history => _console.history;
+
+  @override
+  List<InAppConsoleExtension> get extensions =>
+      List.unmodifiable(_console.getExtensions());
 }
