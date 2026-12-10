@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:iac_network_inspector_ext/src/core/iac_network_inspector_workflow.dart';
 import 'package:iac_network_inspector_ext/src/core/iac_network_interceptor.dart';
@@ -14,7 +16,12 @@ final class IacNetworkInspectorExtImpl
         InAppConsoleExtension,
         IacNetworkInspectorExt,
         IacNetworkInspectorExtWorkflow {
-  IacNetworkInspectorExtImpl(this._interceptor);
+  IacNetworkInspectorExtImpl(this._interceptor, {this.maxHistory})
+      : assert(maxHistory == null || maxHistory > 0);
+
+  /// Number of requests kept in [history], older requests being dropped; `null`
+  /// keeps every request.
+  final int? maxHistory;
 
   final Map<int, DioWrapper> _dioInstancesByHashCode = {};
   final IacNetworkInterceptor _interceptor;
@@ -47,11 +54,27 @@ final class IacNetworkInspectorExtImpl
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {
+    // Registered again after onDispose: inspect the known Dio instances again.
+    for (final wrapper in _dioInstancesByHashCode.values) {
+      _attachInterceptor(wrapper.dio);
+    }
+
     // Subscribe to interceptor stream and aggregate all network calls
+    _interceptorSubscription?.cancel();
     _interceptorSubscription = _interceptor.onRequestIntercepted.listen((data) {
       _history.add(data);
+      final max = maxHistory;
+      if (max != null && _history.length > max) {
+        _history.removeRange(0, _history.length - max);
+      }
       _streamController.add(data);
     });
+  }
+
+  void _attachInterceptor(Dio dio) {
+    if (!dio.interceptors.contains(_interceptor)) {
+      dio.interceptors.add(_interceptor);
+    }
   }
 
   @override
@@ -110,20 +133,18 @@ final class IacNetworkInspectorExtImpl
 
   @override
   void onDispose() {
-    // Remove interceptors from all Dio instances
+    // Stop inspecting. The Dio instances are kept, so that registering the
+    // extension again inspects them again.
     for (final wrapper in _dioInstancesByHashCode.values) {
       wrapper.dio.interceptors.remove(_interceptor);
     }
-    _dioInstancesByHashCode.clear();
 
-    // Dispose interceptor
     if (_interceptor is IacNetworkInterceptorImpl) {
-      (_interceptor).dispose();
+      (_interceptor).clearPendingRequests();
     }
 
-    // Cancel subscription and close stream
     _interceptorSubscription?.cancel();
-    _streamController.close();
+    _interceptorSubscription = null;
 
     // Clear history
     _history.clear();
@@ -139,7 +160,7 @@ final class IacNetworkInspectorExtImpl
     dioWrapper.dio.options.extra['iac_dio_tag'] = dioWrapper.tag;
 
     // Add interceptor to Dio
-    dioWrapper.dio.interceptors.add(_interceptor);
+    _attachInterceptor(dioWrapper.dio);
 
     // Store the wrapper (use dio.hashCode for consistent tracking)
     _dioInstancesByHashCode[dioWrapper.dio.hashCode] = dioWrapper;

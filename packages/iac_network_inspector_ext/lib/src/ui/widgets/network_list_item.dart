@@ -42,88 +42,64 @@ class NetworkListItem extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // HTTP Method Badge
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _getMethodColor(request.method),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      request.method,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                  // Status Code
-                  if (response.statusCode != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: statusColor),
+                  // Badges and duration wrap onto more lines instead of
+                  // overflowing, e.g. with large text sizes.
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        // HTTP Method Badge
+                        _Badge(
+                          text: request.method,
+                          textColor: Colors.white,
+                          backgroundColor: _getMethodColor(request.method),
                         ),
-                        child: Text(
-                          '${response.statusCode}',
+                        // Status Code
+                        if (response.statusCode != null)
+                          _Badge(
+                            text: '${response.statusCode}',
+                            textColor: statusColor,
+                            backgroundColor: statusColor.withValues(alpha: 0.2),
+                            borderColor: statusColor,
+                          ),
+                        if (response.error != null)
+                          _Badge(
+                            text: 'ERROR',
+                            textColor: Colors.red,
+                            backgroundColor: Colors.red.withValues(alpha: 0.2),
+                            borderColor: Colors.red,
+                          ),
+                        // Duration
+                        Text(
+                          '${response.duration}ms',
                           style: TextStyle(
-                            color: statusColor,
-                            fontWeight: FontWeight.bold,
+                            color: Colors.grey[600],
                             fontSize: 12,
                           ),
                         ),
-                      ),
-                    ),
-                  if (response.error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.red.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(4),
-                          border: Border.all(color: Colors.red),
-                        ),
-                        child: const Text(
-                          'ERROR',
-                          style: TextStyle(
-                            color: Colors.red,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(width: 8),
-                  // Duration
-                  Text(
-                    '${response.duration}ms',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
+                      ],
                     ),
                   ),
-                  const Spacer(),
                   // Tag
                   if (networkData.dioTag != 'Unknown')
-                    Chip(
-                      label: Text(
-                        networkData.dioTag,
-                        style: TextStyle(fontSize: 10, color: Colors.grey[600]),
+                    Flexible(
+                      child: Chip(
+                        label: Text(
+                          networkData.dioTag,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              TextStyle(fontSize: 10, color: Colors.grey[600]),
+                        ),
+                        backgroundColor: Colors.white,
+                        side: BorderSide(color: Colors.grey[200]!),
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
                       ),
-                      backgroundColor: Colors.white,
-                      side: BorderSide(color: Colors.grey[200]!),
-                      padding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
                     ),
                 ],
               ),
@@ -174,5 +150,39 @@ class NetworkListItem extends StatelessWidget {
     return '${timestamp.hour.toString().padLeft(2, '0')}:'
         '${timestamp.minute.toString().padLeft(2, '0')}:'
         '${timestamp.second.toString().padLeft(2, '0')}';
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({
+    required this.text,
+    required this.textColor,
+    required this.backgroundColor,
+    this.borderColor,
+  });
+
+  final String text;
+  final Color textColor;
+  final Color backgroundColor;
+  final Color? borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(4),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          color: textColor,
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+        ),
+      ),
+    );
   }
 }

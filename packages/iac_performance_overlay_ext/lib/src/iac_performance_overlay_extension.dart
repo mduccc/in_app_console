@@ -49,14 +49,17 @@ class IacPerformanceOverlayExtension extends InAppConsoleExtension {
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {
-    service.start();
+    // The service samples only while the overlay or the panel listens to it.
     _loadPreference();
   }
 
   @override
   void onDispose() {
-    service.dispose();
-    overlayVisible.dispose();
+    // [service] and [overlayVisible] are also held by the app's
+    // IacPerformanceOverlayWidget, and the extension may be registered again,
+    // so they are kept. Hiding the overlay stops the sampling it caused; the
+    // saved preference is restored by the next onInit.
+    overlayVisible.value = false;
   }
 
   Future<void> _loadPreference() async {
@@ -70,11 +73,12 @@ class IacPerformanceOverlayExtension extends InAppConsoleExtension {
     await prefs.setBool(_prefKey, overlayVisible.value);
   }
 
-  /// Shares the latest FPS, CPU and memory metrics and whether the overlay is
-  /// visible. Metrics are `0` until the first sample (taken every second).
+  /// Shares the FPS, CPU and memory metrics and whether the overlay is
+  /// visible. When neither the overlay nor the panel is sampling, a new sample
+  /// is taken first, which takes about one second.
   @override
   Future<Map<String, dynamic>> captureData() async => {
-        ...service.latest.toJson(),
+        ...(await service.sample()).toJson(),
         'overlay_visible': overlayVisible.value,
       };
 
@@ -265,21 +269,28 @@ class _MetricRow extends StatelessWidget {
           children: [
             Icon(icon, color: color, size: 18),
             const SizedBox(width: 8),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey[700],
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey[700],
+                ),
               ),
             ),
-            const Spacer(),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: color,
+            // Wraps instead of overflowing with large text sizes.
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                ),
               ),
             ),
             const SizedBox(width: 8),

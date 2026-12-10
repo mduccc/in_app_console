@@ -81,6 +81,12 @@ final class IacNetworkInterceptorImpl extends IacNetworkInterceptor {
     handler.next(err);
   }
 
+  /// Forget the requests still in flight, e.g. when the interceptor is
+  /// detached from its Dio instances.
+  void clearPendingRequests() {
+    _requestDataMap.clear();
+  }
+
   /// Dispose the interceptor and close the stream
   void dispose() {
     _requestController.close();

@@ -28,6 +28,12 @@ networkInspector.addDio(DioWrapper(
 ));
 ```
 
+The inspector keeps every request, with its headers and body. The list shows only the requests on screen and filters as you type, and the detail screen lays out a body line by line, so both stay smooth with a long history. To keep only the latest requests and drop older ones:
+
+```dart
+final networkInspector = IacNetworkInspectorExt(maxHistory: 500);
+```
+
 ## Shared data
 
 Implements `captureData()`, so other extensions (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)) can read:

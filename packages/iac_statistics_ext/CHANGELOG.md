@@ -3,6 +3,11 @@
 * Bump in_app_console dependency to ^3.2.0
 * Implement `captureData()` — shares log counts by type, the most frequent warning/error groups and module health with other extensions (e.g. `iac_snapshot_ext`)
 * Added `LogAnalytics.topErrorGroups()`
+* Fix `iac_stats_logs.jsonl` being corrupted and logs being lost during log bursts: file writes are now queued and batched, and the file is compacted to the latest 500 logs once it reaches 1,000 lines (previously every log after the 500th rewrote the whole file concurrently with other writes)
+* Fix the in-memory history growing beyond 500 logs
+* Fix the extension failing when registered again after being unregistered (`Bad state: Cannot add new events after calling close`); logs written while it was unregistered are now recorded once
+* The panel recomputes the statistics at most every 500 ms while logs keep arriving, instead of on every log, which caused jank during log bursts
+* Fix layout overflow with large text sizes
 
 ## 2.1.1
 

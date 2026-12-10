@@ -121,7 +121,18 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
   final List<InAppLoggerData> _loggerData = [];
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
-  late StreamSubscription<InAppLoggerData> _streamSubscription;
+  StreamSubscription<InAppLoggerData>? _streamSubscription;
+
+  /// Number of entries at the start of [_loggerData] that are laid out upward
+  /// from the bottom of the list, newest first. The remaining entries, logged
+  /// after the console was opened, are laid out downward below them.
+  ///
+  /// Anchoring the list at its bottom opens the console at the latest log
+  /// while laying out only the visible logs. Scrolling to the end of a list of
+  /// logs of varying heights would lay out every log first.
+  int _olderCount = 0;
+
+  static const _newerLogsKey = ValueKey('in_app_console_newer_logs');
 
   // Filter state
   final Set<InAppLoggerType> _visibleTypes = {
@@ -141,39 +152,38 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
 
     _loggerData.addAll(_console.history);
 
-    // Auto-scroll to bottom when screen first opens (after build completes)
+    // Show the latest log once the first frame has measured the list.
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       _streamSubscription = _console.stream.listen((data) {
         setState(() {
           _loggerData.add(data);
         });
       });
-      _jumpToBottom();
+      _anchorAtLatestLog();
     });
   }
 
-  void _jumpToBottom() {
-    if (_scrollController.hasClients) {
-      _scrollController.jumpTo(
-        _scrollController.position.maxScrollExtent,
-      );
-    }
+  /// Anchors the list at its bottom when the logs do not fit on screen.
+  void _anchorAtLatestLog() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (position.maxScrollExtent <= position.minScrollExtent) return;
+    setState(() => _olderCount = _loggerData.length);
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
     _searchController.dispose();
-    _streamSubscription.cancel();
+    _streamSubscription?.cancel();
     super.dispose();
   }
 
-  List<InAppLoggerData> get _filteredData => _loggerData
-      .where((data) => _visibleTypes.contains(data.type))
-      .where((data) =>
-          _selectedLabels.isEmpty || _selectedLabels.contains(data.label))
-      .where((data) => _matchesSearch(data))
-      .toList();
+  bool _isVisible(InAppLoggerData data) =>
+      _visibleTypes.contains(data.type) &&
+      (_selectedLabels.isEmpty || _selectedLabels.contains(data.label)) &&
+      _matchesSearch(data);
 
   bool _matchesSearch(InAppLoggerData data) {
     if (_searchQuery.isEmpty) return true;
@@ -189,6 +199,7 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
     setState(() {
       _console.clearLogs();
       _loggerData.clear();
+      _olderCount = 0;
     });
   }
 
@@ -422,9 +433,17 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
     );
   }
 
+  Widget _buildLogItem(InAppLoggerData log) => _LogItem(
+        log: log,
+        searchQuery: _searchQuery,
+        onTap: () => _showLogDetails(log),
+        onCopy: () => _copyLogToClipboard(log),
+      );
+
   @override
   Widget build(BuildContext context) {
-    final filteredData = _filteredData;
+    final olderLogs = _loggerData.take(_olderCount).where(_isVisible).toList();
+    final newerLogs = _loggerData.skip(_olderCount).where(_isVisible).toList();
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -517,7 +536,7 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
             Divider(height: 1, thickness: 1, color: Colors.grey[200]),
           // Logs list
           Expanded(
-            child: filteredData.isEmpty
+            child: olderLogs.isEmpty && newerLogs.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -540,18 +559,27 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                 : Scrollbar(
                     controller: _scrollController,
                     thumbVisibility: true,
-                    child: ListView.builder(
+                    child: CustomScrollView(
                       controller: _scrollController,
-                      itemCount: filteredData.length,
-                      itemBuilder: (context, index) {
-                        final log = filteredData[index];
-                        return _LogItem(
-                          log: log,
-                          searchQuery: _searchQuery,
-                          onTap: () => _showLogDetails(log),
-                          onCopy: () => _copyLogToClipboard(log),
-                        );
-                      },
+                      center: _newerLogsKey,
+                      anchor: _olderCount > 0 ? 1.0 : 0.0,
+                      slivers: [
+                        // Grows upward from the bottom: newest first.
+                        SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) => _buildLogItem(
+                                olderLogs[olderLogs.length - 1 - index]),
+                            childCount: olderLogs.length,
+                          ),
+                        ),
+                        SliverList(
+                          key: _newerLogsKey,
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) => _buildLogItem(newerLogs[index]),
+                            childCount: newerLogs.length,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
           ),

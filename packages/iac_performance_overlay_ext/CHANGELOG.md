@@ -3,6 +3,11 @@
 * Bump in_app_console dependency to ^3.2.0
 * Implement `captureData()` — shares the latest FPS, CPU and memory metrics and overlay visibility with other extensions (e.g. `iac_snapshot_ext`)
 * Added `IacPerformanceData.toJson()`
+* Fix the extension keeping the app rendering continuously once registered: metrics are now sampled only while the overlay is visible or the panel is open
+* `captureData()` takes a new sample (about one second) when neither the overlay nor the panel is sampling
+* Added `IacPerformanceService.isRunning` and `IacPerformanceService.sample()`
+* Fix the extension failing when registered again after being unregistered (`ValueNotifier` used after being disposed); unregistering now hides the overlay
+* Fix layout overflow of the metrics with large text sizes
 
 ## 1.1.1
 
