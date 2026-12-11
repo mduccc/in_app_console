@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:isolate';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iac_network_inspector_ext/src/core/model/iac_network_rs.dart';
@@ -19,6 +22,28 @@ class IacNetworkDetailScreen extends StatefulWidget {
 
 class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
   bool _copied = false;
+
+  /// The bodies, formatted once; `null` while formatting.
+  _FormattedBody? _requestBody;
+  _FormattedBody? _responseBody;
+
+  @override
+  void initState() {
+    super.initState();
+    _formatBodies();
+  }
+
+  Future<void> _formatBodies() async {
+    final bodies = await Future.wait([
+      _FormattedBody.of(widget.networkData.request.body),
+      _FormattedBody.of(widget.networkData.response.body),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _requestBody = bodies[0];
+      _responseBody = bodies[1];
+    });
+  }
 
   Future<void> _copyAsCurl() async {
     final curlCommand = CurlGenerator.generate(widget.networkData);
@@ -55,16 +80,22 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildOverviewSection(),
-            const SizedBox(height: 24),
-            _buildRequestSection(),
-            const SizedBox(height: 24),
-            _buildResponseSection(),
+      // Slivers: a body is laid out line by line, only the visible lines.
+      body: SelectionArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(16),
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  SliverToBoxAdapter(child: _buildOverviewSection()),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  _buildRequestSection(),
+                  const SliverToBoxAdapter(child: SizedBox(height: 24)),
+                  _buildResponseSection(),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -76,6 +107,8 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
     final response = widget.networkData.response;
 
     return Card(
+      // No margin: aligned with the request and response sections.
+      margin: EdgeInsets.zero,
       color: Colors.white,
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -109,49 +142,141 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
   Widget _buildRequestSection() {
     final request = widget.networkData.request;
 
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
+    return _buildSectionSliver(
+      title: 'Request',
+      children: [
+        // Query Parameters
+        if (request.queryParameters.isNotEmpty) ...[
+          const Text(
+            'Query Parameters',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          _buildKeyValueList(request.queryParameters),
+          const SizedBox(height: 16),
+        ],
+        // Headers
+        const Text(
+          'Headers',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 8),
+        _buildKeyValueList(request.headers),
+        if (request.body != null) const SizedBox(height: 16),
+      ],
+      hasBody: request.body != null,
+      body: _requestBody,
+    );
+  }
+
+  Widget _buildResponseSection() {
+    final response = widget.networkData.response;
+
+    return _buildSectionSliver(
+      title: 'Response',
+      children: [
+        // Error if present
+        if (response.error != null) ...[
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.red.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.red),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Error',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.red,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  response.error!.message,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        // Headers
+        if (response.headers != null) ...[
+          const Text(
+            'Headers',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          _buildResponseHeaders(response.headers!),
+          const SizedBox(height: 16),
+        ],
+      ],
+      hasBody: response.body != null,
+      body: _responseBody,
+    );
+  }
+
+  /// A card-like section: [title], [children], then the body if [hasBody].
+  Widget _buildSectionSliver({
+    required String title,
+    required List<Widget> children,
+    required bool hasBody,
+    required _FormattedBody? body,
+  }) {
+    return DecoratedSliver(
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+        border: Border.all(color: Colors.grey[200]!),
       ),
-      child: Padding(
+      sliver: SliverPadding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Request',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const Divider(),
-            // Query Parameters
-            if (request.queryParameters.isNotEmpty) ...[
-              const Text(
-                'Query Parameters',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const Divider(),
+                  ...children,
+                ],
               ),
-              const SizedBox(height: 8),
-              _buildKeyValueList(request.queryParameters),
-              const SizedBox(height: 16),
-            ],
-            // Headers
-            const Text(
-              'Headers',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
             ),
-            const SizedBox(height: 8),
-            _buildKeyValueList(request.headers),
-            // Body
-            if (request.body != null) ...[
-              const SizedBox(height: 16),
-              const Text(
-                'Body',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            if (hasBody) ...[
+              SliverToBoxAdapter(
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Body',
+                        style: TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.copy, size: 18),
+                      tooltip: 'Copy body',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: body == null
+                          ? null
+                          : () =>
+                              Clipboard.setData(ClipboardData(text: body.text)),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              _buildJsonView(request.body),
+              const SliverToBoxAdapter(child: SizedBox(height: 8)),
+              _buildBodySliver(body),
             ],
           ],
         ),
@@ -159,76 +284,24 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
     );
   }
 
-  Widget _buildResponseSection() {
-    final response = widget.networkData.response;
-
-    return Card(
-      color: Colors.white,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+  /// The body, one line per item, so that only the visible lines are laid out.
+  Widget _buildBodySliver(_FormattedBody? body) {
+    if (body == null) {
+      return const SliverToBoxAdapter(child: LinearProgressIndicator());
+    }
+    return DecoratedSliver(
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(8),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Response',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const Divider(),
-            // Error if present
-            if (response.error != null) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.red),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Error',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.red,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      response.error!.message,
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            // Headers
-            if (response.headers != null) ...[
-              const Text(
-                'Headers',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _buildResponseHeaders(response.headers!),
-              const SizedBox(height: 16),
-            ],
-            // Body
-            if (response.body != null) ...[
-              const Text(
-                'Body',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _buildJsonView(response.body),
-            ],
-          ],
+      sliver: SliverPadding(
+        padding: const EdgeInsets.all(12),
+        sliver: SliverList.builder(
+          itemCount: body.lines.length,
+          itemBuilder: (context, index) => Text(
+            body.lines[index],
+            style: const TextStyle(fontFamily: 'monospace'),
+          ),
         ),
       ),
     );
@@ -338,40 +411,65 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
       ),
     );
   }
+}
 
-  Widget _buildJsonView(dynamic data) {
-    String formatted;
+/// A request or response body formatted for display: pretty-printed JSON
+/// when possible, split into lines.
+class _FormattedBody {
+  const _FormattedBody(this.text, this.lines);
+
+  /// The formatted body, e.g. to copy.
+  final String text;
+
+  /// [text] split into lines; very long lines are split into chunks, so that
+  /// each line stays cheap to lay out.
+  final List<String> lines;
+
+  static const _maxLineLength = 2000;
+
+  /// Formats [data]; `null` when there is no body. Bodies that may be large
+  /// (JSON objects, long strings) are formatted in another isolate, so that
+  /// opening the screen does not block the UI.
+  static Future<_FormattedBody?> of(Object? data) async {
+    if (data == null) return null;
+    final mayBeLarge =
+        data is String ? data.length > 20000 : data is Map || data is List;
+    if (mayBeLarge) {
+      try {
+        return await Isolate.run(() => _format(data));
+      } catch (_) {
+        // The body cannot be sent to another isolate: format it here.
+      }
+    }
+    return _format(data);
+  }
+
+  static _FormattedBody _format(Object data) {
+    String text;
     try {
       if (data is String) {
-        // Try to parse as JSON
         try {
-          final parsed = jsonDecode(data);
-          formatted = const JsonEncoder.withIndent('  ').convert(parsed);
+          text = const JsonEncoder.withIndent('  ').convert(jsonDecode(data));
         } catch (_) {
-          formatted = data;
+          text = data;
         }
       } else {
-        formatted = const JsonEncoder.withIndent('  ').convert(data);
+        text = const JsonEncoder.withIndent('  ').convert(data);
       }
-    } catch (e) {
-      formatted = data.toString();
+    } catch (_) {
+      text = data.toString();
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.grey[100],
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: SelectableRegion(
-        focusNode: FocusNode(),
-        selectionControls: MaterialTextSelectionControls(),
-        child: Text(
-          formatted,
-          style: const TextStyle(fontFamily: 'monospace'),
-        ),
-      ),
-    );
+    final lines = <String>[];
+    for (final line in text.split('\n')) {
+      if (line.length <= _maxLineLength) {
+        lines.add(line);
+        continue;
+      }
+      for (var i = 0; i < line.length; i += _maxLineLength) {
+        lines.add(line.substring(i, min(i + _maxLineLength, line.length)));
+      }
+    }
+    return _FormattedBody(text, lines);
   }
 }

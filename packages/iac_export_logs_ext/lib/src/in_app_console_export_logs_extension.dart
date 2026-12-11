@@ -11,7 +11,8 @@ enum _SaveState { idle, error }
 enum _ShareState { idle, error }
 
 class InAppConsoleExportLogsExtension extends InAppConsoleExtension {
-  late final InAppConsoleExtensionContext _extensionContext;
+  // Not final: onInit runs again when the extension is registered again.
+  late InAppConsoleExtensionContext _extensionContext;
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {

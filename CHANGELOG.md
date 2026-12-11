@@ -3,6 +3,8 @@
 * Added `InAppConsoleExtension.captureData()` — optional, returns a `Future<Map<String, dynamic>>` (JSON-encodable, default `{}`) so an extension can share its own data with other extensions
 * Added `InAppConsoleExtensionContext.extensions` — read-only list of registered extensions, in registration order
 * **Note:** classes that `implements` (rather than `extends`) `InAppConsoleExtension` or `InAppConsoleExtensionContext` must implement the new member
+* Fix the console freezing when opened with a long history (e.g. 8 s with 10,000 logs): the log list is now anchored at its bottom and lays out only the visible logs, instead of scrolling to the end, which laid out every log
+* Documented that an extension can be registered again after it was unregistered: `onInit` is called again on the same instance, so `onDispose` should keep the instance usable
 
 ## 3.1.1
 

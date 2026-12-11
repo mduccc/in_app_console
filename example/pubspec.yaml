@@ -57,6 +57,9 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
+  path_provider: ^2.1.5
 
 dependency_overrides:
   in_app_console:

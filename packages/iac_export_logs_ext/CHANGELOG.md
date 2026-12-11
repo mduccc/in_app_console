@@ -1,6 +1,7 @@
 ## 2.1.2
 
 * Bump in_app_console dependency to ^3.2.0
+* Fix `LateInitializationError` when the extension is registered again after being unregistered
 
 ## 2.1.1
 

@@ -11,6 +11,10 @@ String formatTime(DateTime time) =>
 String formatDateTime(DateTime time) =>
     '${time.year}-${_two(time.month)}-${_two(time.day)} ${formatTime(time)}';
 
+/// `1 log`, `2 logs`, `0 logs`.
+String pluralize(int count, String noun) =>
+    '$count $noun${count == 1 ? '' : 's'}';
+
 /// Color of a log type, consistent with the console screen.
 Color logTypeColor(InAppLoggerType type) {
   switch (type) {

@@ -114,6 +114,20 @@ class LogAnalytics {
     return map;
   }
 
+  /// The [limit] most frequent warning/error groups, most frequent first.
+  static List<StatsErrorGroup> topErrorGroups(
+    List<InAppLoggerData> logs,
+    GroupingAlgorithm algorithm, {
+    int limit = 10,
+  }) {
+    final groups = algorithm == GroupingAlgorithm.tfidf
+        ? computeErrorGroupsTfIdf(logs)
+        : computeErrorGroups(logs);
+    return (groups.values.toList()..sort((a, b) => b.count.compareTo(a.count)))
+        .take(limit)
+        .toList();
+  }
+
   @visibleForTesting
   static List<StatsTimeBucket> buildTimeBuckets(List<InAppLoggerData> logs) {
     if (logs.length < 2) return [];
@@ -335,11 +349,39 @@ class LogAnalytics {
 
 class LogStatisticsExtension extends InAppConsoleExtension {
   static const _kStorageFile = 'iac_stats_logs.jsonl';
+
+  /// Logs kept in memory, shared and restored in the next session.
   static const _kMaxEntries = 500;
+
+  /// Lines the storage file may hold before it is rewritten with the kept
+  /// logs. The headroom keeps the cost of trimming the file constant per log.
+  static const _kMaxFileLines = _kMaxEntries * 2;
 
   final _controller = StreamController<void>.broadcast();
   final _logs = <InAppLoggerData>[];
   StreamSubscription<InAppLoggerData>? _subscription;
+
+  /// File operations run one at a time, in the order they were queued.
+  Future<void> _io = Future<void>.value();
+  Future<File>? _file;
+
+  /// Encoded logs waiting to be appended to the file.
+  final _pendingLines = <String>[];
+  bool _flushScheduled = false;
+
+  /// Lines in the file once the queued operations have run.
+  int _fileLines = 0;
+
+  /// Loads the file into the statistics; runs once, for the first onInit.
+  Future<void>? _load;
+
+  /// The last console log recorded, used to find the logs written while the
+  /// extension was unregistered.
+  InAppLoggerData? _lastRecorded;
+
+  /// Incremented by onDispose, so that a load still running when the
+  /// extension is unregistered does not subscribe afterwards.
+  int _generation = 0;
 
   @override
   String get id => 'iac_statistics_ext';
@@ -363,38 +405,59 @@ class LogStatisticsExtension extends InAppConsoleExtension {
 
   Future<void> _loadAndSubscribe(
       InAppConsoleExtensionContext extensionContext) async {
-    final persisted = await _loadFromFile();
-    _logs.addAll(persisted);
+    final generation = _generation;
+    await (_load ??= _loadFromFile().then(_addLogs));
+    if (generation != _generation) return;
 
-    // Persist history logs that were not yet in the file (happened before
-    // this extension was registered in the current session).
+    // Record the console logs not recorded yet: on the first registration all
+    // of the history, when registered again those written in the meantime.
     final history = extensionContext.history;
-    _logs.addAll(history);
-    await _appendBatchToFile(history);
+    final last = _lastRecorded == null
+        ? -1
+        : history.lastIndexWhere((log) => identical(log, _lastRecorded));
+    _record(history.sublist(last + 1));
 
     _controller.add(null);
 
     _subscription = extensionContext.stream.listen((log) {
-      _logs.add(log);
+      _record([log]);
       _controller.add(null);
-      _appendToFile(log).ignore();
-      if (_logs.length > _kMaxEntries) _trimFile().ignore();
     });
   }
 
-  Future<File> _getFile() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return File('${dir.path}/$_kStorageFile');
+  /// Adds [logs] to the statistics and queues them to be persisted.
+  void _record(List<InAppLoggerData> logs) {
+    if (logs.isEmpty) return;
+    _addLogs(logs);
+    _persist(logs);
+    _lastRecorded = logs.last;
   }
 
+  /// Adds [logs], keeping the latest [_kMaxEntries].
+  void _addLogs(Iterable<InAppLoggerData> logs) {
+    _logs.addAll(logs);
+    if (_logs.length > _kMaxEntries) {
+      _logs.removeRange(0, _logs.length - _kMaxEntries);
+    }
+  }
+
+  Future<File> _storageFile() => _file ??= getApplicationDocumentsDirectory()
+      .then((dir) => File('${dir.path}/$_kStorageFile'));
+
+  /// Runs [operation] after the operations queued before it.
+  Future<void> _enqueue(Future<void> Function() operation) =>
+      _io = _io.then((_) => operation()).catchError((Object _) {});
+
   Future<List<InAppLoggerData>> _loadFromFile() async {
-    try {
-      final file = await _getFile();
-      if (!file.existsSync()) return [];
-      final lines = await file.readAsLines();
-      final result = <InAppLoggerData>[];
+    final result = <InAppLoggerData>[];
+    await _enqueue(() async {
+      final file = await _storageFile();
+      if (!file.existsSync()) return;
+      final lines = (await file.readAsLines())
+          .where((line) => line.trim().isNotEmpty)
+          .toList();
+      _fileLines = lines.length;
       for (final line in lines) {
-        if (line.trim().isEmpty) continue;
         try {
           final map = jsonDecode(line) as Map<String, dynamic>;
           result.add(InAppLoggerData(
@@ -407,63 +470,57 @@ class LogStatisticsExtension extends InAppConsoleExtension {
           // skip malformed lines
         }
       }
-      return result;
-    } catch (_) {
-      return [];
+    });
+    return result;
+  }
+
+  /// Queues [logs] to be appended to the file. Logs that arrive before the
+  /// queued write runs are written together.
+  void _persist(Iterable<InAppLoggerData> logs) {
+    if (logs.isEmpty) return;
+    _pendingLines.addAll(logs.map(_encode));
+    if (_flushScheduled) return;
+    _flushScheduled = true;
+    _enqueue(_flush);
+  }
+
+  Future<void> _flush() async {
+    _flushScheduled = false;
+    if (_pendingLines.isEmpty) return;
+
+    // Read before any await: every kept log is either in the file already or
+    // among these pending lines.
+    final lines = List<String>.of(_pendingLines);
+    _pendingLines.clear();
+    final rewrite = _fileLines + lines.length > _kMaxFileLines;
+    final kept = rewrite ? _logs.map(_encode).toList() : const <String>[];
+
+    final file = await _storageFile();
+    if (rewrite) {
+      await file.writeAsString(kept.isEmpty ? '' : '${kept.join('\n')}\n');
+      _fileLines = kept.length;
+    } else {
+      await file.writeAsString('${lines.join('\n')}\n', mode: FileMode.append);
+      _fileLines += lines.length;
     }
   }
 
-  Future<void> _appendToFile(InAppLoggerData log) async {
-    try {
-      final file = await _getFile();
-      final line = jsonEncode({
+  static String _encode(InAppLoggerData log) => jsonEncode({
         'msg': log.message,
         'ts': log.timestamp.millisecondsSinceEpoch,
         'typ': log.type.name,
         'lbl': log.label,
       });
-      await file.writeAsString('$line\n', mode: FileMode.append);
-    } catch (_) {}
-  }
-
-  Future<void> _appendBatchToFile(List<InAppLoggerData> logs) async {
-    if (logs.isEmpty) return;
-    try {
-      final file = await _getFile();
-      final lines = logs
-          .map((log) => jsonEncode({
-                'msg': log.message,
-                'ts': log.timestamp.millisecondsSinceEpoch,
-                'typ': log.type.name,
-                'lbl': log.label,
-              }))
-          .join('\n');
-      await file.writeAsString('$lines\n', mode: FileMode.append);
-    } catch (_) {}
-  }
-
-  Future<void> _trimFile() async {
-    try {
-      final file = await _getFile();
-      if (!file.existsSync()) return;
-      final lines =
-          (await file.readAsLines()).where((l) => l.trim().isNotEmpty).toList();
-      if (lines.length <= _kMaxEntries) return;
-      final trimmed = lines.sublist(lines.length - _kMaxEntries);
-      await file.writeAsString('${trimmed.join('\n')}\n');
-      if (_logs.length > _kMaxEntries) {
-        _logs.removeRange(0, _logs.length - _kMaxEntries);
-      }
-    } catch (_) {}
-  }
 
   Future<void> clearHistory() async {
     _logs.clear();
-    try {
-      final file = await _getFile();
-      if (file.existsSync()) await file.delete();
-    } catch (_) {}
+    _pendingLines.clear();
     _controller.add(null);
+    await _enqueue(() async {
+      final file = await _storageFile();
+      if (file.existsSync()) await file.delete();
+      _fileLines = 0;
+    });
   }
 
   static InAppLoggerType _typeFromString(String s) {
@@ -476,8 +533,44 @@ class LogStatisticsExtension extends InAppConsoleExtension {
 
   @override
   void onDispose() {
+    // The extension may be registered again, so [_controller] stays open.
+    _generation++;
     _subscription?.cancel();
-    _controller.close();
+    _subscription = null;
+  }
+
+  /// Shares the statistics of the persisted log history (up to 500 entries,
+  /// across app sessions): counts by type, the 10 most frequent warning/error
+  /// groups (TF-IDF grouping) and module health.
+  @override
+  Future<Map<String, dynamic>> captureData() async {
+    final logs = List<InAppLoggerData>.of(_logs);
+    int countOf(InAppLoggerType type) =>
+        logs.where((log) => log.type == type).length;
+
+    return {
+      'total': logs.length,
+      'info': countOf(InAppLoggerType.info),
+      'warning': countOf(InAppLoggerType.warning),
+      'error': countOf(InAppLoggerType.error),
+      'top_errors': LogAnalytics.topErrorGroups(logs, GroupingAlgorithm.tfidf)
+          .map((group) => {
+                'message': group.message,
+                'type': group.type.name,
+                'count': group.count,
+                'last_seen': group.lastSeen.toIso8601String(),
+              })
+          .toList(),
+      'module_health': LogAnalytics.computeModuleHealth(logs)
+          .map((module) => {
+                'label': module.label,
+                'info': module.infos,
+                'warning': module.warnings,
+                'error': module.errors,
+                'score': double.parse(module.score.toStringAsFixed(2)),
+              })
+          .toList(),
+    };
   }
 
   @override
@@ -508,50 +601,96 @@ class _StatisticsPanel extends StatefulWidget {
   State<_StatisticsPanel> createState() => _StatisticsPanelState();
 }
 
+/// Statistics shown by the panel, computed from the logs.
+class _PanelStats {
+  _PanelStats(List<InAppLoggerData> logs, GroupingAlgorithm algorithm)
+      : total = logs.length,
+        info = logs.where((l) => l.type == InAppLoggerType.info).length,
+        warn = logs.where((l) => l.type == InAppLoggerType.warning).length,
+        err = logs.where((l) => l.type == InAppLoggerType.error).length,
+        topErrors = LogAnalytics.topErrorGroups(logs, algorithm),
+        buckets = LogAnalytics.buildTimeBuckets(logs),
+        moduleHealth = LogAnalytics.computeModuleHealth(logs);
+
+  final int total;
+  final int info;
+  final int warn;
+  final int err;
+  final List<StatsErrorGroup> topErrors;
+  final List<StatsTimeBucket> buckets;
+  final List<StatsModuleHealth> moduleHealth;
+}
+
 class _StatisticsPanelState extends State<_StatisticsPanel> {
+  /// Minimum time between two recomputations while logs keep arriving.
+  static const _refreshInterval = Duration(milliseconds: 500);
+
   StreamSubscription<void>? _sub;
   GroupingAlgorithm _groupingAlgorithm = GroupingAlgorithm.tfidf;
+  late _PanelStats _stats;
+  Timer? _throttle;
+  bool _changedWhileThrottled = false;
 
   void _toggleAlgorithm() {
-    setState(() {
-      _groupingAlgorithm = _groupingAlgorithm == GroupingAlgorithm.fingerprint
-          ? GroupingAlgorithm.tfidf
-          : GroupingAlgorithm.fingerprint;
+    _groupingAlgorithm = _groupingAlgorithm == GroupingAlgorithm.fingerprint
+        ? GroupingAlgorithm.tfidf
+        : GroupingAlgorithm.fingerprint;
+    _refresh();
+  }
+
+  void _refresh() {
+    setState(() => _stats = _PanelStats(widget.logs, _groupingAlgorithm));
+  }
+
+  /// Recomputes at once, then at most once per [_refreshInterval] while
+  /// logs keep arriving; the last change is always shown.
+  void _onLogsChanged() {
+    if (!mounted) return;
+    if (_throttle != null) {
+      _changedWhileThrottled = true;
+      return;
+    }
+    _refresh();
+    _throttle = Timer(_refreshInterval, () {
+      _throttle = null;
+      if (_changedWhileThrottled) {
+        _changedWhileThrottled = false;
+        _onLogsChanged();
+      }
     });
   }
 
   @override
   void initState() {
     super.initState();
-    _sub = widget.stream.listen((_) {
-      if (mounted) setState(() {});
-    });
+    _stats = _PanelStats(widget.logs, _groupingAlgorithm);
+    _sub = widget.stream.listen((_) => _onLogsChanged());
+  }
+
+  /// Clears the history and shows it at once, even while throttled.
+  Future<void> _clear() async {
+    await widget.onClear();
+    if (mounted) _refresh();
   }
 
   @override
   void dispose() {
+    _throttle?.cancel();
     _sub?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final logs = widget.logs;
-    final total = logs.length;
-    final info = logs.where((l) => l.type == InAppLoggerType.info).length;
-    final warn = logs.where((l) => l.type == InAppLoggerType.warning).length;
-    final err = logs.where((l) => l.type == InAppLoggerType.error).length;
-
-    final errorGroups = _groupingAlgorithm == GroupingAlgorithm.tfidf
-        ? LogAnalytics.computeErrorGroupsTfIdf(logs)
-        : LogAnalytics.computeErrorGroups(logs);
-    final topErrors = (errorGroups.values.toList()
-          ..sort((a, b) => b.count.compareTo(a.count)))
-        .take(10)
-        .toList();
-
-    final buckets = LogAnalytics.buildTimeBuckets(logs);
-    final moduleHealth = LogAnalytics.computeModuleHealth(logs);
+    final _PanelStats(
+      :total,
+      :info,
+      :warn,
+      :err,
+      :topErrors,
+      :buckets,
+      :moduleHealth,
+    ) = _stats;
 
     return Card(
       color: Colors.white,
@@ -565,7 +704,7 @@ class _StatisticsPanelState extends State<_StatisticsPanel> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Header(onClear: widget.onClear),
+            _Header(onClear: _clear),
             const Divider(height: 24),
             _SummaryRow(total: total, info: info, warning: warn, error: err),
             if (buckets.isNotEmpty) ...[
@@ -575,10 +714,14 @@ class _StatisticsPanelState extends State<_StatisticsPanel> {
               _TimelineChart(buckets: buckets),
             ],
             const SizedBox(height: 20),
-            Row(
+            // The toggle moves below the title when both do not fit.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
               children: [
                 const _SectionTitle('Top Repeated Issues'),
-                const Spacer(),
                 _AlgorithmToggle(
                   algorithm: _groupingAlgorithm,
                   onToggle: _toggleAlgorithm,
@@ -923,9 +1066,13 @@ class _ModuleHealthList extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Text(
-                'E:${m.errors} W:${m.warnings} I:${m.infos}',
-                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+              Flexible(
+                child: Text(
+                  'E:${m.errors} W:${m.warnings} I:${m.infos}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                ),
               ),
               const SizedBox(width: 8),
               Text(
@@ -967,17 +1114,23 @@ class _AlgorithmToggle extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _Segment(
-            label: 'TF-IDF',
-            active: algorithm == GroupingAlgorithm.tfidf,
-            onTap: algorithm == GroupingAlgorithm.tfidf ? null : onToggle,
-            isLeft: true,
+          // Flexible: the labels shorten instead of overflowing.
+          Flexible(
+            child: _Segment(
+              label: 'TF-IDF',
+              active: algorithm == GroupingAlgorithm.tfidf,
+              onTap: algorithm == GroupingAlgorithm.tfidf ? null : onToggle,
+              isLeft: true,
+            ),
           ),
-          _Segment(
-            label: 'Pattern',
-            active: algorithm == GroupingAlgorithm.fingerprint,
-            onTap: algorithm == GroupingAlgorithm.fingerprint ? null : onToggle,
-            isLeft: false,
+          Flexible(
+            child: _Segment(
+              label: 'Pattern',
+              active: algorithm == GroupingAlgorithm.fingerprint,
+              onTap:
+                  algorithm == GroupingAlgorithm.fingerprint ? null : onToggle,
+              isLeft: false,
+            ),
           ),
         ],
       ),
@@ -1014,6 +1167,8 @@ class _Segment extends StatelessWidget {
         ),
         child: Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w500,

@@ -26,3 +26,15 @@ InAppConsole.instance.registerExtension(
   IacRouteTrackerExtension(observer: routeTracker),
 );
 ```
+
+## Shared data
+
+Implements `captureData()`, so other extensions (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)) can read:
+
+| Key | Description |
+| --- | --- |
+| `current_route` | Name of the top route, or `null` |
+| `route_stack` | Routes from bottom to top: `name`, `payload` |
+| `route_history` | Navigation events, oldest first: `action` (`push`/`pop`), `name`, `timestamp`, `payload` |
+
+Payloads that are not `String`, `num` or `bool` are converted via `toString()`.

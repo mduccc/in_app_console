@@ -32,3 +32,16 @@ MaterialApp(
   ...
 );
 ```
+
+## Shared data
+
+Implements `captureData()`, so other extensions (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)) can read:
+
+| Key | Description |
+| --- | --- |
+| `fps` | Frames per second |
+| `cpu_usage_percent` | CPU usage (0–100) |
+| `used_memory_bytes`, `total_memory_bytes` | App memory in use and total device memory |
+| `overlay_visible` | Whether the overlay is shown |
+
+Metrics are sampled only while the overlay is visible or the panel is open, so the extension does not keep the app rendering otherwise. When neither is open, `captureData()` first takes a new sample, which takes about one second.

@@ -27,3 +27,20 @@ networkInspector.addDio(DioWrapper(
   tag: 'Payment API',
 ));
 ```
+
+The inspector keeps every request, with its headers and body. The list shows only the requests on screen and filters as you type, and the detail screen lays out a body line by line, so both stay smooth with a long history. To keep only the latest requests and drop older ones:
+
+```dart
+final networkInspector = IacNetworkInspectorExt(maxHistory: 500);
+```
+
+## Shared data
+
+Implements `captureData()`, so other extensions (e.g. [iac_snapshot_ext](https://pub.dev/packages/iac_snapshot_ext)) can read:
+
+| Key | Description |
+| --- | --- |
+| `total_requests`, `failed_requests` | Request totals |
+| `requests` | Latest 50 requests, oldest first: `tag`, `method`, `url`, `status_code`, `duration_ms`, `sent_time`, `error` |
+
+Headers and bodies are excluded because they may contain credentials or personal data.

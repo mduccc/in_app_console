@@ -12,15 +12,20 @@ final class IacNetworkRequest {
     this.contentType,
   });
 
-  /// Creates a IacNetworkRequest from Dio RequestOptions
-  factory IacNetworkRequest.fromRequestOptions(RequestOptions options) {
+  /// Creates a IacNetworkRequest from Dio RequestOptions.
+  ///
+  /// [sentTime] is the time the request was sent; defaults to now.
+  factory IacNetworkRequest.fromRequestOptions(
+    RequestOptions options, {
+    DateTime? sentTime,
+  }) {
     return IacNetworkRequest(
       method: options.method,
       headers: Map<String, dynamic>.from(options.headers),
       queryParameters: Map<String, dynamic>.from(options.queryParameters),
       body: _formatRequestBody(options.data),
       contentType: options.contentType?.toString(),
-      sentTime: DateTime.now(),
+      sentTime: sentTime ?? DateTime.now(),
     );
   }
 

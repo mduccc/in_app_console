@@ -83,12 +83,18 @@ abstract class InAppConsoleExtension {
   ///
   /// Use this to initialize resources, set up listeners, or perform
   /// any setup logic needed for your extension.
+  ///
+  /// An extension can be registered again after it was unregistered;
+  /// [onInit] is then called again on the same instance.
   void onInit(InAppConsoleExtensionContext extensionContext) {}
 
   /// Called when the extension is unregistered from the console.
   ///
   /// Use this to clean up resources, cancel subscriptions, or perform
   /// any cleanup logic.
+  ///
+  /// Release what [onInit] set up, but keep the instance usable: it can be
+  /// registered again, which calls [onInit] again.
   void onDispose() {}
 
   /// Build the extension widget.
