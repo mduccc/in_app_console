@@ -127,6 +127,13 @@ CHANGELOG được ghi vào các phiên bản chưa phát hành: `in_app_console
   - Có dòng `[RouteTracker] didPush: /` (do `debugPrint` của Route Tracker in ra khi khởi động).
   - Có hai dòng `print()` và `debugPrint()` gọi từ một frame callback, cùng zone với các callback cử chỉ.
   - Mỗi dòng xuất hiện một lần trong console, mang nhãn `Print`, và vẫn xuất hiện trong output của `flutter run`.
+- Kiểm thử E2E chạm nút (2026-12-27), không cần thao tác tay:
+  - Cách làm: một script nối vào VM service, cuộn nút vào màn hình và lấy toạ độ tâm nút. Sau đó gửi gói `PointerData` (add/down, rồi up/remove) qua hook của engine `_invoke1(onPointerDataPacket, _onPointerDataPacketZone, …)`, tức đường mà một lần chạm thật đi qua, chạy trong zone app đã đăng ký.
+  - **Đạt 3/3:**
+    - chạm `print()` thêm đúng một log `print() called at …` nhãn `Print`;
+    - chạm `debugPrint()` thêm đúng một log `debugPrint() called at …` nhãn `Print`;
+    - log `[RouteTracker] didPush: /` lúc khởi động có trong console.
+  - Cả hai dòng vẫn được in ra output của `flutter run`.
 - Không ảnh hưởng tới kiểm thử tích hợp, vì harness gọi `MicroFrontendApp.initialize()` và `pumpWidget(MyApp())` chứ không gọi `main()`.
 - `log()` của `dart:developer` không bắt được theo cách này.
 
