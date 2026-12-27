@@ -1,7 +1,7 @@
 # Báo cáo kiểm thử tự động: In-App Console và các extension chính thức
 
 - **Ngày kiểm thử ban đầu:** 2026-12-09
-- **Cập nhật gần nhất:** 2026-12-10. Đã sửa 3 lỗi mức cao và 4 lỗi mức trung bình. Network Inspector giữ lịch sử không giới hạn nhưng danh sách, tìm kiếm và màn hình chi tiết được tải lười (xem mục 4–5)
+- **Cập nhật gần nhất:** 2026-12-27. Đã sửa 3 lỗi mức cao và 4 lỗi mức trung bình. Network Inspector giữ lịch sử không giới hạn nhưng danh sách, tìm kiếm và màn hình chi tiết được tải lười (xem mục 4–5). App `example/` bắt `print` và `debugPrint` vào console (cuối mục 4)
 - **Nhánh / commit:** `feature/3.2.0`; số liệu ban đầu đo tại `a124022`, các bản sửa nằm trong commit kế tiếp
 - **Môi trường:** iPhone 18 Pro Simulator (iOS 27.0), Flutter 3.47.7, **debug mode**
 - **Đối tượng:** app `example/`, dùng `in_app_console` 3.2.0 cùng 7 extension: Log Statistics, Export Logs, Network Inspector, Device Info, Route Tracker, Performance Overlay, Snapshot
@@ -119,6 +119,16 @@ CHANGELOG được ghi vào các phiên bản chưa phát hành: `in_app_console
 - **Performance Overlay:** gỡ extension sẽ ẩn overlay; đăng ký lại thì khôi phục lựa chọn đã lưu.
 - **Panel Log Statistics:** cập nhật tối đa mỗi 500 ms khi log đến liên tục.
 - **Network Inspector:** danh sách chỉ lọc khi ngừng gõ 200 ms.
+
+**Thay đổi khác (2026-12-27): bắt `print` và `debugPrint` trong app `example/`**
+
+- `example/lib/main.dart`: `main()` chạy app trong một `Zone` có thay thế hàm `print`. Mỗi dòng được ghi vào console qua logger nhãn `Print` (`MicroFrontendApp.printLogger`) và vẫn in ra IDE. `debugPrint` mặc định cũng in qua `print` nên được bắt theo. `ensureInitialized` và `runApp` nằm trong cùng zone. Thêm thẻ "Print Capture" trên màn hình chính với hai nút `print()` và `debugPrint()`. Core và các extension không thay đổi.
+- Kiểm chứng trên iPhone 18 Pro Simulator (`flutter run`, debug), đọc lịch sử console qua VM service:
+  - Có dòng `[RouteTracker] didPush: /` (do `debugPrint` của Route Tracker in ra khi khởi động).
+  - Có hai dòng `print()` và `debugPrint()` gọi từ một frame callback, cùng zone với các callback cử chỉ.
+  - Mỗi dòng xuất hiện một lần trong console, mang nhãn `Print`, và vẫn xuất hiện trong output của `flutter run`.
+- Không ảnh hưởng tới kiểm thử tích hợp, vì harness gọi `MicroFrontendApp.initialize()` và `pumpWidget(MyApp())` chứ không gọi `main()`.
+- `log()` của `dart:developer` không bắt được theo cách này.
 
 ## 5. Kết quả sau khi sửa
 

@@ -12,10 +12,23 @@ import 'package:iac_statistics_ext/iac_statistics_ext.dart';
 import 'package:in_app_console/in_app_console.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  InAppConsole.kEnableConsole = true;
-  MicroFrontendApp.initialize();
-  runApp(const MyApp());
+  // The app runs in a zone that also sends its print() output to the console.
+  // debugPrint() prints through print(), so it is captured too. The binding
+  // is initialized in the same zone as runApp, as Flutter requires.
+  runZoned(
+    () {
+      WidgetsFlutterBinding.ensureInitialized();
+      InAppConsole.kEnableConsole = true;
+      MicroFrontendApp.initialize();
+      runApp(const MyApp());
+    },
+    zoneSpecification: ZoneSpecification(
+      print: (self, parent, zone, line) {
+        MicroFrontendApp.printLogger.logInfo(line);
+        parent.print(zone, line);
+      },
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -180,6 +193,9 @@ class MicroFrontendApp {
   static late IacRouteTrackerNavigationObserver routeTracker;
   static late IacPerformanceOverlayExtension performanceOverlay;
 
+  /// Receives the lines printed by print() and debugPrint(); see main().
+  static final InAppLogger printLogger = InAppLogger()..setLabel('Print');
+
   static void initialize() {
     routeTracker = IacRouteTrackerNavigationObserver();
     networkInspector = IacNetworkInspectorExt();
@@ -194,6 +210,7 @@ class MicroFrontendApp {
     InAppConsole.instance.addLogger(paymentModule.logger);
     InAppConsole.instance.addLogger(profileModule.logger);
     InAppConsole.instance.addLogger(chatModule.logger);
+    InAppConsole.instance.addLogger(printLogger);
 
     networkInspector.addDio(DioWrapper(dio: authModule.dio, tag: 'Auth API'));
     networkInspector
@@ -640,6 +657,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     () => Navigator.pushNamed(context, '/checkout')),
                 _ActionItem('Settings',
                     () => Navigator.pushNamed(context, '/settings')),
+              ],
+            ),
+            const SizedBox(height: 32),
+            _buildSectionLabel('Print Capture'),
+            const SizedBox(height: 12),
+            _buildModuleCard(
+              'print() and debugPrint()',
+              Icons.print_outlined,
+              const Color(0xFF546E7A),
+              [
+                _ActionItem(
+                  'print()',
+                  // ignore: avoid_print
+                  () => print('print() called at ${DateTime.now()}'),
+                ),
+                _ActionItem(
+                  'debugPrint()',
+                  () => debugPrint('debugPrint() called at ${DateTime.now()}'),
+                ),
               ],
             ),
             const SizedBox(height: 32),
