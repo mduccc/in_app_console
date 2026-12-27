@@ -1,6 +1,6 @@
-## 2.1.2
+## 3.0.0
 
-* Bump in_app_console dependency to ^3.2.0
+* **BREAKING:** Requires in_app_console `^4.0.0`
 * Fix `LateInitializationError` when the extension is registered again after being unregistered
 
 ## 2.1.1

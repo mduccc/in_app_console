@@ -1,10 +1,10 @@
 # Báo cáo kiểm thử tự động: In-App Console và các extension chính thức
 
 - **Ngày kiểm thử ban đầu:** 2026-12-09
-- **Cập nhật gần nhất:** 2026-12-27. Đã sửa 3 lỗi mức cao và 4 lỗi mức trung bình. Network Inspector giữ lịch sử không giới hạn nhưng danh sách, tìm kiếm và màn hình chi tiết được tải lười (xem mục 4–5). App `example/` bắt `print` và `debugPrint` vào console (cuối mục 4)
+- **Cập nhật gần nhất:** 2026-12-27. Đã sửa 3 lỗi mức cao và 4 lỗi mức trung bình. Network Inspector giữ lịch sử không giới hạn nhưng danh sách, tìm kiếm và màn hình chi tiết được tải lười (xem mục 4–5). App `example/` bắt `print` và `debugPrint` vào console; đánh lại số phiên bản thành 4.0.0 (cuối mục 4)
 - **Nhánh / commit:** `feature/3.2.0`; số liệu ban đầu đo tại `a124022`, các bản sửa nằm trong commit kế tiếp
 - **Môi trường:** iPhone 18 Pro Simulator (iOS 27.0), Flutter 3.47.7, **debug mode**
-- **Đối tượng:** app `example/`, dùng `in_app_console` 3.2.0 cùng 7 extension: Log Statistics, Export Logs, Network Inspector, Device Info, Route Tracker, Performance Overlay, Snapshot
+- **Đối tượng:** app `example/`, dùng `in_app_console` 3.2.0 (chưa phát hành, nay đánh số lại thành 4.0.0) cùng 7 extension: Log Statistics, Export Logs, Network Inspector, Device Info, Route Tracker, Performance Overlay, Snapshot
 
 > Số liệu hiệu năng đo ở debug mode trên simulator nên cao hơn release/profile trên thiết bị thật. Hãy so các kịch bản với nhau, không so trực tiếp với ngưỡng 16,7 ms/frame.
 
@@ -111,7 +111,7 @@ Chạy `flutter test` cho cả package có các tệp này sẽ làm trình biê
 | Hiệu năng #3 | `iac_statistics_extension.dart` | Panel tính lại thống kê ngay ở thay đổi đầu tiên, sau đó tối đa mỗi 500 ms khi log đến liên tục; thay đổi cuối luôn được hiển thị. Kết quả được lưu sẵn (`_PanelStats`), nên `build` không tính lại. Xoá lịch sử được hiển thị ngay | `iac_statistics_panel_test.dart` |
 | Hiệu năng #5 | `iac_network_inspector_ext.dart`, `iac_network_inspector_extension.dart`, `iac_network_inspector_screen.dart`, `iac_network_detail_screen.dart` | **Lịch sử:** không giới hạn theo mặc định; tuỳ chọn `IacNetworkInspectorExt(maxHistory: ...)`. **Danh sách:** màn hình tự giữ danh sách và thêm dần theo từng request mới (không chép và lọc lại toàn bộ mỗi lần dựng lại); URL được chuyển sang chữ thường một lần; danh sách Tag/Method cập nhật dần, sửa lỗi bộ lọc thiếu tag/method của request mới. **Tìm kiếm:** chờ 200 ms sau phím cuối; khi gõ thêm ký tự chỉ lọc trên kết quả hiện có. **Chi tiết:** body được định dạng một lần, trên isolate khác khi có thể lớn; vẽ theo từng dòng (`SliverList`), dòng dài hơn 2.000 ký tự được chia nhỏ; thêm nút Copy body; `SelectionArea` thay cho `SelectableRegion` tạo `FocusNode` mỗi lần dựng lại | `iac_network_inspector_screen_test.dart`, `iac_network_inspector_lifecycle_test.dart` |
 
-CHANGELOG được ghi vào các phiên bản chưa phát hành: `in_app_console` 3.2.0; `iac_statistics_ext`, `iac_network_inspector_ext`, `iac_export_logs_ext`, `iac_device_info_ext`, `iac_route_tracker_ext` 2.1.2; `iac_performance_overlay_ext` 1.1.2. Không tăng số phiên bản. README của Performance Overlay và Network Inspector đã cập nhật.
+CHANGELOG được ghi vào các phiên bản chưa phát hành: `in_app_console` 4.0.0; `iac_statistics_ext`, `iac_network_inspector_ext`, `iac_export_logs_ext`, `iac_device_info_ext`, `iac_route_tracker_ext` 3.0.0; `iac_performance_overlay_ext` 2.0.0 (số ban đầu là 3.2.0, 2.1.2 và 1.1.2, xem cuối mục 4). README của Performance Overlay và Network Inspector đã cập nhật.
 
 **Thay đổi hành vi:**
 
@@ -136,6 +136,22 @@ CHANGELOG được ghi vào các phiên bản chưa phát hành: `in_app_console
   - Cả hai dòng vẫn được in ra output của `flutter run`.
 - Không ảnh hưởng tới kiểm thử tích hợp, vì harness gọi `MicroFrontendApp.initialize()` và `pumpWidget(MyApp())` chứ không gọi `main()`.
 - `log()` của `dart:developer` không bắt được theo cách này.
+
+**Thay đổi khác (2026-12-27): đánh lại số phiên bản**
+
+- **Lý do:** `in_app_console` 3.2.0 có breaking change. Lớp dùng `implements` với `InAppConsoleExtension` hoặc `InAppConsoleExtensionContext` phải có thêm `captureData()` hoặc `extensions`. `iac_network_inspector_ext` 2.1.1 (đã phát hành) thuộc trường hợp này và không biên dịch được với core 3.2.0.
+- **Số mới:** `in_app_console` 4.0.0; `iac_performance_overlay_ext` 2.0.0; `iac_snapshot_ext` giữ 1.0.0 (chưa phát hành); 5 extension còn lại 3.0.0. Mọi extension yêu cầu `in_app_console: ^4.0.0`. Mã nguồn chỉ đổi chuỗi `version`.
+- **Kiểm chứng nâng cấp** (app giả lập dùng core 3.1.1 và Network Inspector 2.1.1, máy chủ pub giả lập):
+
+| Cách nâng cấp | Đánh số cũ (3.2.0 / 2.1.2) | Đánh số mới (4.0.0 / 3.0.0) |
+|---|---|---|
+| `flutter pub upgrade` | Chạy được, lên bản mới | Chạy được, giữ bản cũ |
+| `flutter pub upgrade in_app_console` | **Lỗi biên dịch** | Chạy được, giữ bản cũ |
+| Chỉ sửa ràng buộc của core rồi `flutter pub get` | **Lỗi biên dịch** | Pub từ chối và gợi ý nâng `iac_network_inspector_ext` lên `^3.0.0` |
+| `flutter pub upgrade --major-versions` | Không đo | Chạy được, lên bản mới |
+
+- **Công cụ:** thêm `scripts/check_breaking_change.sh`, so với bản trên pub.dev và phân tích các extension đã phát hành với core hiện tại. Script báo lỗi với cách đánh số cũ và đạt với cách đánh số mới. Lệnh `/check_version_consistent` chạy thêm script này.
+- **Kiểm thử:** kết quả các bộ test giống hệt `main`. Core, Device Info, Snapshot, Log Statistics đạt toàn bộ; 5 bộ có lỗi sẵn trên `main`: Performance Overlay (3), Route Tracker (2), Network Inspector (1), Export Logs (1), `example` (1).
 
 ## 5. Kết quả sau khi sửa
 

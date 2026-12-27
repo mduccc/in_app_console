@@ -1,6 +1,7 @@
-## 1.1.2
+## 2.0.0
 
-* Bump in_app_console dependency to ^3.2.0
+* **BREAKING:** Requires in_app_console `^4.0.0`
+* **BREAKING:** Registering the extension no longer starts `IacPerformanceService`: `latest` is updated only while `stream` has a listener or after calling `start()`; use `sample()` to read the metrics otherwise
 * Implement `captureData()` — shares the latest FPS, CPU and memory metrics and overlay visibility with other extensions (e.g. `iac_snapshot_ext`)
 * Added `IacPerformanceData.toJson()`
 * Fix the extension keeping the app rendering continuously once registered: metrics are now sampled only while the overlay is visible or the panel is open

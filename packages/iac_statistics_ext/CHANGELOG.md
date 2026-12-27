@@ -1,6 +1,6 @@
-## 2.1.2
+## 3.0.0
 
-* Bump in_app_console dependency to ^3.2.0
+* **BREAKING:** Requires in_app_console `^4.0.0`
 * Implement `captureData()` — shares log counts by type, the most frequent warning/error groups and module health with other extensions (e.g. `iac_snapshot_ext`)
 * Added `LogAnalytics.topErrorGroups()`
 * Fix `iac_stats_logs.jsonl` being corrupted and logs being lost during log bursts: file writes are now queued and batched, and the file is compacted to the latest 500 logs once it reaches 1,000 lines (previously every log after the 500th rewrote the whole file concurrently with other writes)

@@ -1,6 +1,6 @@
-## 2.1.2
+## 3.0.0
 
-* Bump in_app_console dependency to ^3.2.0
+* **BREAKING:** Requires in_app_console `^4.0.0`
 * Implement `captureData()` — shares request totals and a summary of the latest 50 requests with other extensions (e.g. `iac_snapshot_ext`); headers and bodies are excluded
 * Fix request `sentTime`, which recorded the time the response arrived instead of the time the request was sent
 * Added `IacNetworkInspectorExt(maxHistory: ...)` to keep only the latest requests; every request is kept by default, as before
