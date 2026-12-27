@@ -1,6 +1,6 @@
-## 2.1.2
+## 3.0.0
 
-* Bump in_app_console dependency to ^3.2.0
+* **BREAKING:** Requires in_app_console `^4.0.0`
 * Implement `captureData()` — shares device information, screen resolution and pixel ratio with other extensions (e.g. `iac_snapshot_ext`)
 * Fix the header overflowing with large text sizes
 

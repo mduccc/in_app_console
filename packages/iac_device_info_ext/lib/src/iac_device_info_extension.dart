@@ -18,7 +18,7 @@ class IacDeviceInfoExtension extends InAppConsoleExtension {
   String get name => 'Device Info';
 
   @override
-  String get version => '2.1.2';
+  String get version => '3.0.0';
 
   @override
   String get description => 'Display device information and system specs';
