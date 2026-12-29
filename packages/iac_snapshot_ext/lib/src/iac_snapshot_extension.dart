@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/in_app_console.dart';
 
 import 'iac_snapshot_report.dart';
@@ -55,7 +55,7 @@ class IacSnapshotExtension extends InAppConsoleExtension {
       'Capture logs and extension data into a single report';
 
   @override
-  Widget get icon => const Icon(Icons.camera_alt_outlined, color: Colors.black);
+  Widget get icon => const Icon(Icons.camera_alt_outlined);
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {

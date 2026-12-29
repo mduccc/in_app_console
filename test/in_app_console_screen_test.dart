@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_console/in_app_console.dart';
+import 'package:in_app_console/src/ui/in_app_console_extensions_screen.dart';
 import 'package:in_app_console/src/ui/in_app_console_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An error that counts calls to `toString()`; each log item showing it calls
 /// it once per build, so a test can count the log items built.
@@ -113,6 +114,97 @@ void main() {
       final last = tester.getTopLeft(find.text('log #2')).dy;
       expect(first, lessThan(last));
       expect(first, lessThan(200));
+    });
+  });
+
+  group('GIVEN an app with light and dark themes', () {
+    testWidgets(
+        'WHEN openConsole is called in dark mode THEN console, detail, and extensions screens respect the dark theme',
+        (tester) async {
+      // Arrange
+      await logHistory(tester, 1);
+      final darkTheme = ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF111111),
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          themeMode: ThemeMode.dark,
+          theme: ThemeData.light(useMaterial3: true),
+          darkTheme: darkTheme,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () => InAppConsole.instance.openConsole(context),
+                child: const Text('Open Console'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Act: open console via InAppConsole.instance.openConsole(context)
+      await tester.tap(find.text('Open Console'));
+      await tester.pumpAndSettle();
+
+      // Assert: InAppConsoleScreen respects dark theme
+      final consoleContext = tester.element(find.byType(InAppConsoleScreen));
+      expect(Theme.of(consoleContext).brightness, equals(Brightness.dark));
+      final consoleScaffold = tester.widget<Scaffold>(
+        find.descendant(
+          of: find.byType(InAppConsoleScreen),
+          matching: find.byType(Scaffold),
+        ),
+      );
+      expect(consoleScaffold.backgroundColor, isNull);
+      final consoleAppBar = tester.widget<AppBar>(
+        find.descendant(
+          of: find.byType(InAppConsoleScreen),
+          matching: find.byType(AppBar),
+        ),
+      );
+      expect(
+        consoleAppBar.backgroundColor,
+        equals(darkTheme.scaffoldBackgroundColor),
+      );
+
+      // Act: open log detail screen
+      await tester.tap(find.text('log #0'));
+      await tester.pumpAndSettle();
+
+      // Assert: InAppConsoleDetailScreen respects dark theme
+      final detailContext =
+          tester.element(find.byType(InAppConsoleDetailScreen));
+      expect(Theme.of(detailContext).brightness, equals(Brightness.dark));
+      final detailScaffold = tester.widget<Scaffold>(
+        find.descendant(
+          of: find.byType(InAppConsoleDetailScreen),
+          matching: find.byType(Scaffold),
+        ),
+      );
+      expect(detailScaffold.backgroundColor, isNull);
+
+      // Go back and open extensions screen
+      Navigator.of(detailContext).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Extensions'));
+      await tester.pumpAndSettle();
+
+      // Assert: InAppConsoleExtensionsScreen respects dark theme
+      final extContext =
+          tester.element(find.byType(InAppConsoleExtensionsScreen));
+      expect(Theme.of(extContext).brightness, equals(Brightness.dark));
+      final extScaffold = tester.widget<Scaffold>(
+        find.descendant(
+          of: find.byType(InAppConsoleExtensionsScreen),
+          matching: find.byType(Scaffold),
+        ),
+      );
+      expect(extScaffold.backgroundColor, isNull);
     });
   });
 }

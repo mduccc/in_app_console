@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/in_app_console.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,7 +45,7 @@ class IacPerformanceOverlayExtension extends InAppConsoleExtension {
   String get description => 'Real-time FPS, CPU, and memory overlay';
 
   @override
-  Widget get icon => const Icon(Icons.speed_outlined, color: Colors.black);
+  Widget get icon => const Icon(Icons.speed_outlined);
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {
@@ -109,17 +109,18 @@ class _PerformancePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return StreamBuilder<IacPerformanceData>(
       stream: service.stream,
       initialData: service.latest,
       builder: (context, snapshot) {
         final data = snapshot.data ?? IacPerformanceData.zero;
         return Card(
-          color: Colors.white,
+          color: colorScheme.surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.grey[200]!),
+            side: BorderSide(color: colorScheme.outlineVariant),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -197,6 +198,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         const Icon(Icons.speed, color: Colors.blue, size: 28),
@@ -211,7 +213,8 @@ class _Header extends StatelessWidget {
               ),
               Text(
                 'Updates every second',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(
+                    fontSize: 12, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -226,7 +229,7 @@ class _Header extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: enabled ? Colors.green : Colors.grey,
+                  color: enabled ? Colors.green : colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(width: 4),
@@ -262,6 +265,7 @@ class _MetricRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -277,7 +281,7 @@ class _MetricRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey[700],
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ),

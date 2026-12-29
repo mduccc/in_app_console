@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/in_app_console.dart';
 
 import 'iac_route_tracker_navigation_observer.dart';
@@ -43,7 +43,7 @@ class IacRouteTrackerExtension extends InAppConsoleExtension {
   String get description => 'Track app navigation routes and deep links';
 
   @override
-  Widget get icon => const Icon(Icons.route, color: Colors.black);
+  Widget get icon => const Icon(Icons.route);
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {}

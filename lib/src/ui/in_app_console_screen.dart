@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_console/in_app_console.dart';
 import 'package:in_app_console/src/core/console/in_app_console_internal.dart';
@@ -280,13 +280,14 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
   void _showFilterSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
       builder: (sheetContext) => StatefulBuilder(
         builder: (_, setSheetState) {
+          final colorScheme = Theme.of(sheetContext).colorScheme;
           final labels = _console.labels;
           return Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -299,7 +300,7 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey[300],
+                      color: colorScheme.outlineVariant,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -321,8 +322,8 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                         },
                         child: Text(
                           'Reset',
-                          style:
-                              TextStyle(fontSize: 14, color: Colors.blue[600]),
+                          style: TextStyle(
+                              fontSize: 14, color: colorScheme.primary),
                         ),
                       ),
                   ],
@@ -333,7 +334,7 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: Colors.grey[400],
+                    color: colorScheme.onSurfaceVariant,
                     letterSpacing: 0.8,
                   ),
                 ),
@@ -350,7 +351,8 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                         InAppConsoleUtils.getTypeLabel(type),
                         style: TextStyle(
                           fontSize: 13,
-                          color: selected ? color : Colors.grey[600],
+                          color:
+                              selected ? color : colorScheme.onSurfaceVariant,
                           fontWeight:
                               selected ? FontWeight.w600 : FontWeight.normal,
                         ),
@@ -360,17 +362,17 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                         _toggleFilter(type);
                         setSheetState(() {});
                       },
-                      selectedColor: color.withValues(alpha: 0.1),
-                      backgroundColor: Colors.grey[50],
+                      selectedColor: color.withValues(alpha: 0.14),
+                      backgroundColor: colorScheme.surfaceContainerLow,
                       side: BorderSide(
                         color: selected
                             ? color.withValues(alpha: 0.4)
-                            : Colors.grey[200]!,
+                            : colorScheme.outlineVariant,
                       ),
                       avatar: Icon(
                         InAppConsoleUtils.getTypeIcon(type),
                         size: 15,
-                        color: selected ? color : Colors.grey[400],
+                        color: selected ? color : colorScheme.onSurfaceVariant,
                       ),
                     );
                   }).toList(),
@@ -382,7 +384,7 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
-                      color: Colors.grey[400],
+                      color: colorScheme.onSurfaceVariant,
                       letterSpacing: 0.8,
                     ),
                   ),
@@ -398,8 +400,9 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                           label,
                           style: TextStyle(
                             fontSize: 13,
-                            color:
-                                selected ? Colors.blue[700] : Colors.grey[600],
+                            color: selected
+                                ? colorScheme.primary
+                                : colorScheme.onSurfaceVariant,
                             fontWeight:
                                 selected ? FontWeight.w600 : FontWeight.normal,
                           ),
@@ -409,17 +412,20 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                           _toggleLabelFilter(label);
                           setSheetState(() {});
                         },
-                        selectedColor: Colors.blue.withValues(alpha: 0.08),
-                        backgroundColor: Colors.grey[50],
+                        selectedColor:
+                            colorScheme.primary.withValues(alpha: 0.12),
+                        backgroundColor: colorScheme.surfaceContainerLow,
                         side: BorderSide(
                           color: selected
-                              ? Colors.blue.withValues(alpha: 0.35)
-                              : Colors.grey[200]!,
+                              ? colorScheme.primary.withValues(alpha: 0.4)
+                              : colorScheme.outlineVariant,
                         ),
                         avatar: Icon(
                           Icons.label_outline,
                           size: 15,
-                          color: selected ? Colors.blue[600] : Colors.grey[400],
+                          color: selected
+                              ? colorScheme.primary
+                              : colorScheme.onSurfaceVariant,
                         ),
                       );
                     }).toList(),
@@ -442,13 +448,14 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final olderLogs = _loggerData.take(_olderCount).where(_isVisible).toList();
     final newerLogs = _loggerData.skip(_olderCount).where(_isVisible).toList();
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: const Text(
@@ -458,7 +465,8 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
         titleSpacing: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Colors.grey[200]),
+          child:
+              Divider(height: 1, thickness: 1, color: colorScheme.outlineVariant),
         ),
         actions: [
           IconButton(
@@ -496,44 +504,53 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
           if (_isSearchVisible)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              color: Colors.white,
+              color: theme.scaffoldBackgroundColor,
               child: TextField(
                 controller: _searchController,
                 onChanged: _onSearchChanged,
                 autofocus: true,
                 decoration: InputDecoration(
                   hintText: 'Search logs...',
-                  hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-                  prefixIcon:
-                      Icon(Icons.search, color: Colors.grey[400], size: 20),
+                  hintStyle: TextStyle(
+                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    fontSize: 14,
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: colorScheme.onSurfaceVariant,
+                    size: 20,
+                  ),
                   suffixIcon: _searchQuery.isNotEmpty
                       ? IconButton(
-                          icon: Icon(Icons.clear,
-                              color: Colors.grey[400], size: 18),
+                          icon: Icon(
+                            Icons.clear,
+                            color: colorScheme.onSurfaceVariant,
+                            size: 18,
+                          ),
                           onPressed: _clearSearch,
                         )
                       : null,
                   filled: true,
-                  fillColor: Colors.grey[50],
+                  fillColor: colorScheme.surfaceContainerLow,
                   contentPadding: const EdgeInsets.symmetric(vertical: 0),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.grey[200]!),
+                    borderSide: BorderSide(color: colorScheme.outlineVariant),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.grey[200]!),
+                    borderSide: BorderSide(color: colorScheme.outlineVariant),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide:
-                        BorderSide(color: Colors.grey[400]!, width: 1.5),
+                        BorderSide(color: colorScheme.outline, width: 1.5),
                   ),
                 ),
               ),
             ),
           if (_isSearchVisible)
-            Divider(height: 1, thickness: 1, color: Colors.grey[200]),
+            Divider(height: 1, thickness: 1, color: colorScheme.outlineVariant),
           // Logs list
           Expanded(
             child: olderLogs.isEmpty && newerLogs.isEmpty
@@ -541,8 +558,12 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.inbox_outlined,
-                            size: 48, color: Colors.grey[300]),
+                        Icon(
+                          Icons.inbox_outlined,
+                          size: 48,
+                          color: colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.45),
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           _searchQuery.isNotEmpty
@@ -550,7 +571,7 @@ class _InAppConsoleScreenState extends State<InAppConsoleScreen> {
                               : 'No logs yet',
                           style: TextStyle(
                             fontSize: 15,
-                            color: Colors.grey[400],
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -602,8 +623,12 @@ class _LogItem extends StatelessWidget {
     required this.onCopy,
   });
 
-  Widget _buildHighlightedText(String text,
-      {required TextStyle style, int? maxLines}) {
+  Widget _buildHighlightedText(
+    BuildContext context,
+    String text, {
+    required TextStyle style,
+    int? maxLines,
+  }) {
     if (searchQuery.isEmpty) {
       return Text(
         text,
@@ -613,6 +638,7 @@ class _LogItem extends StatelessWidget {
       );
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final query = searchQuery.toLowerCase();
     final textLower = text.toLowerCase();
     final spans = <TextSpan>[];
@@ -633,8 +659,8 @@ class _LogItem extends StatelessWidget {
       spans.add(TextSpan(
         text: text.substring(index, index + query.length),
         style: style.copyWith(
-          backgroundColor: Colors.yellow[300],
-          //fontWeight: FontWeight.bold,
+          backgroundColor:
+              isDark ? Colors.amber.withValues(alpha: 0.35) : Colors.yellow[300],
         ),
       ));
 
@@ -659,6 +685,7 @@ class _LogItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final typeColor = InAppConsoleUtils.getTypeColor(log.type);
 
     return InkWell(
@@ -666,10 +693,12 @@ class _LogItem extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(0, 10, 8, 10),
         decoration: BoxDecoration(
-          color: Colors.white,
           border: Border(
             left: BorderSide(color: typeColor, width: 3),
-            bottom: BorderSide(color: Colors.grey[100]!, width: 1),
+            bottom: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+              width: 1,
+            ),
           ),
         ),
         child: Row(
@@ -686,7 +715,7 @@ class _LogItem extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
-                          color: typeColor.withValues(alpha: 0.08),
+                          color: typeColor.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(3),
                         ),
                         child: Text(
@@ -702,10 +731,11 @@ class _LogItem extends StatelessWidget {
                       if (log.label != null) ...[
                         const SizedBox(width: 6),
                         _buildHighlightedText(
+                          context,
                           log.label!,
                           style: TextStyle(
                             fontSize: 11,
-                            color: Colors.grey[500],
+                            color: colorScheme.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -715,7 +745,8 @@ class _LogItem extends StatelessWidget {
                       Text(
                         InAppConsoleUtils.formatTimestamp(log.timestamp),
                         style: TextStyle(
-                          color: Colors.grey[400],
+                          color: colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.8),
                           fontSize: 11,
                           fontFamily: 'monospace',
                         ),
@@ -724,19 +755,22 @@ class _LogItem extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   _buildHighlightedText(
+                    context,
                     log.message,
                     style: TextStyle(
-                        fontSize: 13.5,
-                        color: Colors.grey[850] ?? Colors.black87),
+                      fontSize: 13.5,
+                      color: colorScheme.onSurface,
+                    ),
                     maxLines: 3,
                   ),
                   if (log.error != null) ...[
                     const SizedBox(height: 3),
                     _buildHighlightedText(
+                      context,
                       '${InAppConsoleUtils.getErrorPrefix(log.type)}: ${log.error}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: typeColor.withValues(alpha: 0.75),
+                        color: typeColor.withValues(alpha: 0.85),
                         fontStyle: FontStyle.italic,
                       ),
                       maxLines: 2,
@@ -774,6 +808,7 @@ class _CopyButtonState extends State<_CopyButton> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: _handleCopy,
       child: Padding(
@@ -781,7 +816,9 @@ class _CopyButtonState extends State<_CopyButton> {
         child: Icon(
           _copied ? Icons.check : Icons.copy_outlined,
           size: 15,
-          color: _copied ? Colors.green[600] : Colors.grey[350],
+          color: _copied
+              ? Colors.green
+              : colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
         ),
       ),
     );
@@ -827,8 +864,13 @@ class _InAppConsoleDetailScreenState extends State<InAppConsoleDetailScreen> {
     if (mounted) setState(() => _copied = false);
   }
 
-  Widget _buildDetailSection(String title, String content,
-      {Color? titleColor}) {
+  Widget _buildDetailSection(
+    BuildContext context,
+    String title,
+    String content, {
+    Color? titleColor,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -837,7 +879,7 @@ class _InAppConsoleDetailScreenState extends State<InAppConsoleDetailScreen> {
           style: TextStyle(
             fontWeight: FontWeight.w600,
             fontSize: 12,
-            color: titleColor ?? Colors.grey[500],
+            color: titleColor ?? colorScheme.onSurfaceVariant,
             letterSpacing: 0.5,
           ),
         ),
@@ -846,14 +888,17 @@ class _InAppConsoleDetailScreenState extends State<InAppConsoleDetailScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: Colors.grey[50],
+            color: colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.grey[200]!),
+            border: Border.all(color: colorScheme.outlineVariant),
           ),
           child: SelectableText(
             content,
             style: TextStyle(
-                fontFamily: 'monospace', fontSize: 13, color: Colors.grey[800]),
+              fontFamily: 'monospace',
+              fontSize: 13,
+              color: colorScheme.onSurface,
+            ),
           ),
         ),
       ],
@@ -862,12 +907,13 @@ class _InAppConsoleDetailScreenState extends State<InAppConsoleDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final typeColor = InAppConsoleUtils.getTypeColor(widget.log.type);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Row(
@@ -891,12 +937,16 @@ class _InAppConsoleDetailScreenState extends State<InAppConsoleDetailScreen> {
         titleSpacing: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Colors.grey[200]),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant,
+          ),
         ),
         actions: [
           IconButton(
             icon: Icon(_copied ? Icons.check : Icons.copy_outlined,
-                color: _copied ? Colors.green[600] : null),
+                color: _copied ? Colors.green : null),
             onPressed: _copyLogToClipboard,
             tooltip: 'Copy log',
           ),
@@ -907,16 +957,18 @@ class _InAppConsoleDetailScreenState extends State<InAppConsoleDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildDetailSection('TIMESTAMP', widget.log.timestamp.toString()),
+            _buildDetailSection(
+                context, 'TIMESTAMP', widget.log.timestamp.toString()),
             if (widget.log.label != null) ...[
               const SizedBox(height: 16),
-              _buildDetailSection('LABEL', widget.log.label!),
+              _buildDetailSection(context, 'LABEL', widget.log.label!),
             ],
             const SizedBox(height: 16),
-            _buildDetailSection('MESSAGE', widget.log.message),
+            _buildDetailSection(context, 'MESSAGE', widget.log.message),
             if (widget.log.error != null) ...[
               const SizedBox(height: 16),
               _buildDetailSection(
+                  context,
                   InAppConsoleUtils.getErrorPrefix(widget.log.type)
                       .toUpperCase(),
                   widget.log.error.toString(),
@@ -925,7 +977,7 @@ class _InAppConsoleDetailScreenState extends State<InAppConsoleDetailScreen> {
             if (widget.log.stackTrace != null) ...[
               const SizedBox(height: 16),
               _buildDetailSection(
-                  'STACK TRACE', widget.log.stackTrace.toString()),
+                  context, 'STACK TRACE', widget.log.stackTrace.toString()),
             ],
           ],
         ),

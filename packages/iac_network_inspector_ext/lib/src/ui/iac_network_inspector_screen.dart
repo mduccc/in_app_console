@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:iac_network_inspector_ext/src/core/model/iac_network_rs.dart';
 import 'package:iac_network_inspector_ext/src/external/iac_network_inspector_ext.dart';
 import 'package:iac_network_inspector_ext/src/impl/iac_network_inspector_extension.dart';
@@ -138,10 +138,11 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: const Text(
@@ -151,7 +152,11 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
         titleSpacing: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Colors.grey[200]),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant,
+          ),
         ),
         actions: [
           IconButton(
@@ -163,23 +168,29 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
       ),
       body: Column(
         children: [
-          _buildSearchBar(),
-          _buildFilters(),
+          _buildSearchBar(context),
+          _buildFilters(context),
           Expanded(
             child: _visible.isEmpty
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.wifi_off_outlined,
-                            size: 48, color: Colors.grey[300]),
+                        Icon(
+                          Icons.wifi_off_outlined,
+                          size: 48,
+                          color: colorScheme.onSurfaceVariant
+                              .withValues(alpha: 0.45),
+                        ),
                         const SizedBox(height: 12),
                         Text(
                           _entries.isEmpty
                               ? 'No requests captured yet'
                               : 'No requests match the search',
-                          style:
-                              TextStyle(fontSize: 15, color: Colors.grey[400]),
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -211,37 +222,47 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
     );
   }
 
-  Widget _buildSearchBar() {
+  Widget _buildSearchBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      color: Colors.white,
+      color: theme.scaffoldBackgroundColor,
       child: TextField(
         onChanged: _onSearchChanged,
         decoration: InputDecoration(
           hintText: 'Search URL...',
-          hintStyle: TextStyle(color: Colors.grey[400], fontSize: 14),
-          prefixIcon: Icon(Icons.search, color: Colors.grey[400], size: 20),
+          hintStyle: TextStyle(
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            fontSize: 14,
+          ),
+          prefixIcon: Icon(
+            Icons.search,
+            color: colorScheme.onSurfaceVariant,
+            size: 20,
+          ),
           filled: true,
-          fillColor: Colors.grey[50],
+          fillColor: colorScheme.surfaceContainerLow,
           contentPadding: const EdgeInsets.symmetric(vertical: 0),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: Colors.grey[200]!),
+            borderSide: BorderSide(color: colorScheme.outlineVariant),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: Colors.grey[200]!),
+            borderSide: BorderSide(color: colorScheme.outlineVariant),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(10),
-            borderSide: BorderSide(color: Colors.grey[400]!, width: 1.5),
+            borderSide: BorderSide(color: colorScheme.outline, width: 1.5),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFilters() {
+  Widget _buildFilters(BuildContext context) {
+    final theme = Theme.of(context);
     final allTags = _tags.toList();
     final allMethods = _methods.toList();
 
@@ -249,7 +270,7 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-      color: Colors.white,
+      color: theme.scaffoldBackgroundColor,
       // A filter moves to the next line when both do not fit.
       child: Wrap(
         spacing: 16,
@@ -258,6 +279,7 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
         children: [
           if (allTags.isNotEmpty)
             _buildFilter(
+              context: context,
               label: 'Tag: ',
               value: _selectedTag,
               options: allTags,
@@ -268,6 +290,7 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
             ),
           if (allMethods.isNotEmpty)
             _buildFilter(
+              context: context,
               label: 'Method: ',
               value: _selectedMethod,
               options: allMethods,
@@ -284,11 +307,13 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
   /// A labelled dropdown that shortens its value with an ellipsis instead of
   /// overflowing when it is wider than the line.
   Widget _buildFilter({
+    required BuildContext context,
     required String label,
     required String? value,
     required List<String> options,
     required ValueChanged<String?> onChanged,
   }) {
+    final colorScheme = Theme.of(context).colorScheme;
     Widget option(String text, {Color? color}) => Text(
           text,
           maxLines: 1,
@@ -299,20 +324,22 @@ class _IacNetworkInspectorScreenState extends State<IacNetworkInspectorScreen> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+        Text(label,
+            style: TextStyle(
+                fontSize: 12, color: colorScheme.onSurfaceVariant)),
         Flexible(
           child: IntrinsicWidth(
             child: DropdownButton<String?>(
               value: value,
               isExpanded: true,
-              hint: option('All', color: Colors.grey[600]),
+              hint: option('All', color: colorScheme.onSurfaceVariant),
               underline: const SizedBox.shrink(),
               isDense: true,
-              dropdownColor: Colors.white,
+              dropdownColor: colorScheme.surface,
               items: [
                 DropdownMenuItem(
                   value: null,
-                  child: option('All', color: Colors.grey[600]),
+                  child: option('All', color: colorScheme.onSurfaceVariant),
                 ),
                 ...options.map((text) =>
                     DropdownMenuItem(value: text, child: option(text))),

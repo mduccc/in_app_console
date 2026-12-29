@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:iac_network_inspector_ext/src/core/model/iac_network_rs.dart';
 
 /// Widget to display a single network request item in the list
@@ -14,6 +14,7 @@ class NetworkListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final response = networkData.response;
     final request = networkData.request;
 
@@ -28,11 +29,11 @@ class NetworkListItem extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      color: Colors.white,
+      color: colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+        side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: InkWell(
         onTap: onTap,
@@ -77,7 +78,7 @@ class NetworkListItem extends StatelessWidget {
                         Text(
                           '${response.duration}ms',
                           style: TextStyle(
-                            color: Colors.grey[600],
+                            color: colorScheme.onSurfaceVariant,
                             fontSize: 12,
                           ),
                         ),
@@ -92,11 +93,13 @@ class NetworkListItem extends StatelessWidget {
                           networkData.dioTag,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style:
-                              TextStyle(fontSize: 10, color: Colors.grey[600]),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                        backgroundColor: Colors.white,
-                        side: BorderSide(color: Colors.grey[200]!),
+                        backgroundColor: colorScheme.surfaceContainerLow,
+                        side: BorderSide(color: colorScheme.outlineVariant),
                         padding: EdgeInsets.zero,
                         visualDensity: VisualDensity.compact,
                       ),
@@ -118,7 +121,7 @@ class NetworkListItem extends StatelessWidget {
               Text(
                 _formatTimestamp(request.sentTime),
                 style: TextStyle(
-                  color: Colors.grey[600],
+                  color: colorScheme.onSurfaceVariant,
                   fontSize: 12,
                 ),
               ),

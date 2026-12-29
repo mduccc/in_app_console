@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:iac_device_info_ext/iac_device_info_ext.dart';
 import 'package:iac_export_logs_ext/iac_export_logs_ext.dart';
 import 'package:iac_network_inspector_ext/iac_network_inspector_ext.dart';
@@ -31,16 +31,41 @@ void main() {
   );
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.light;
+
+  void _toggleThemeMode() {
+    setState(() {
+      _themeMode =
+          _themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'In-App Console Demo',
+        themeMode: _themeMode,
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF111111)),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF111111),
+            brightness: Brightness.light,
+          ),
           useMaterial3: true,
           scaffoldBackgroundColor: Colors.white,
+        ),
+        darkTheme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF111111),
+            brightness: Brightness.dark,
+          ),
+          useMaterial3: true,
         ),
         navigatorKey: MicroFrontendApp.navigatorKey,
         navigatorObservers: [MicroFrontendApp.routeTracker],
@@ -170,7 +195,10 @@ class MyApp extends StatelessWidget {
             settings: settings,
           );
         },
-        home: const HomeScreen(),
+        home: HomeScreen(
+          isDarkMode: _themeMode == ThemeMode.dark,
+          onToggleTheme: _toggleThemeMode,
+        ),
         builder: (context, child) => IacPerformanceOverlayWidget(
           service: MicroFrontendApp.performanceOverlay.service,
           overlayVisible: MicroFrontendApp.performanceOverlay.overlayVisible,
@@ -462,7 +490,14 @@ class ChatModule {
 // ---------------------------------------------------------------------------
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    super.key,
+    required this.isDarkMode,
+    required this.onToggleTheme,
+  });
+
+  final bool isDarkMode;
+  final VoidCallback onToggleTheme;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -507,23 +542,36 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 20,
-        title: const Text(
+        title: Text(
           'In-App Console',
           style: TextStyle(
-            color: Color(0xFF111111),
+            color: colorScheme.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.3,
           ),
         ),
         actions: [
+          IconButton(
+            onPressed: widget.onToggleTheme,
+            icon: Icon(
+              widget.isDarkMode
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            tooltip: widget.isDarkMode
+                ? 'Switch to light mode'
+                : 'Switch to dark mode',
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: TextButton.icon(
@@ -531,8 +579,8 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.terminal_rounded, size: 15),
               label: const Text('Console'),
               style: TextButton.styleFrom(
-                backgroundColor: const Color(0xFF111111),
-                foregroundColor: Colors.white,
+                backgroundColor: colorScheme.inverseSurface,
+                foregroundColor: colorScheme.onInverseSurface,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 shape: RoundedRectangleBorder(
@@ -546,7 +594,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFF0F0F0), height: 1),
+          child: Container(color: colorScheme.outlineVariant, height: 1),
         ),
       ),
       body: SingleChildScrollView(
@@ -699,6 +747,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRunDemoButton() {
+    final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: _isLoading ? null : _simulateUserJourney,
       child: AnimatedOpacity(
@@ -707,7 +756,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF111111),
+            color: colorScheme.inverseSurface,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -716,20 +765,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: 38,
                 height: 38,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.1),
+                  color: colorScheme.onInverseSurface.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: _isLoading
-                    ? const Center(
+                    ? Center(
                         child: SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white),
+                            strokeWidth: 2,
+                            color: colorScheme.onInverseSurface,
+                          ),
                         ),
                       )
-                    : const Icon(Icons.play_arrow_rounded,
-                        color: Colors.white, size: 22),
+                    : Icon(Icons.play_arrow_rounded,
+                        color: colorScheme.onInverseSurface, size: 22),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -738,21 +789,26 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       _isLoading ? 'Running demo...' : 'Run User Journey',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: colorScheme.onInverseSurface,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Text(
+                    Text(
                       'Auth → profile → payment → chat flow',
-                      style: TextStyle(color: Colors.white54, fontSize: 12),
+                      style: TextStyle(
+                        color:
+                            colorScheme.onInverseSurface.withValues(alpha: 0.6),
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios_rounded,
-                  color: Colors.white30, size: 14),
+              Icon(Icons.arrow_forward_ios_rounded,
+                  color: colorScheme.onInverseSurface.withValues(alpha: 0.4),
+                  size: 14),
             ],
           ),
         ),
@@ -761,12 +817,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildSectionLabel(String label) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Text(
       label.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11,
         fontWeight: FontWeight.w600,
-        color: Color(0xFF9E9E9E),
+        color: colorScheme.onSurfaceVariant,
         letterSpacing: 0.8,
       ),
     );
@@ -774,12 +831,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildModuleCard(
       String title, IconData icon, Color color, List<_ActionItem> actions) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFF0F0F0), width: 1.5),
+        border: Border.all(color: colorScheme.outlineVariant, width: 1.5),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -792,7 +850,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
+                    color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Icon(icon, color: color, size: 17),
@@ -800,10 +858,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(width: 10),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Color(0xFF1A1A1A),
+                    color: colorScheme.onSurface,
                   ),
                 ),
               ],
@@ -821,19 +879,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildActionChip(_ActionItem action) {
+    final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: action.onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
           color: action.isDestructive
-              ? const Color(0xFFFFF5F5)
-              : const Color(0xFFF6F6F6),
+              ? colorScheme.error.withValues(alpha: 0.1)
+              : colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(6),
           border: Border.all(
             color: action.isDestructive
-                ? const Color(0xFFFFCDD2)
-                : const Color(0xFFEAEAEA),
+                ? colorScheme.error.withValues(alpha: 0.4)
+                : colorScheme.outlineVariant,
           ),
         ),
         child: Text(
@@ -842,8 +901,8 @@ class _HomeScreenState extends State<HomeScreen> {
             fontSize: 12,
             fontWeight: FontWeight.w500,
             color: action.isDestructive
-                ? const Color(0xFFE53935)
-                : const Color(0xFF444444),
+                ? colorScheme.error
+                : colorScheme.onSurface,
           ),
         ),
       ),
@@ -1083,6 +1142,8 @@ class _DemoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final routeName = ModalRoute.of(context)?.settings.name ?? '';
     final uri = Uri.parse(routeName);
     final queryParams = uri.queryParameters;
@@ -1091,23 +1152,22 @@ class _DemoScreen extends StatelessWidget {
             {};
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
           title,
-          style: const TextStyle(
-            color: Color(0xFF111111),
+          style: TextStyle(
+            color: colorScheme.onSurface,
             fontSize: 17,
             fontWeight: FontWeight.w600,
           ),
         ),
-        iconTheme: const IconThemeData(color: Color(0xFF111111)),
+        iconTheme: IconThemeData(color: colorScheme.onSurface),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(color: const Color(0xFFF0F0F0), height: 1),
+          child: Container(color: colorScheme.outlineVariant, height: 1),
         ),
       ),
       body: SingleChildScrollView(
@@ -1118,19 +1178,19 @@ class _DemoScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFFAFAFA),
+                color: colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFF0F0F0)),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     routeName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF333333),
+                      color: colorScheme.onSurface,
                       fontFamily: 'monospace',
                     ),
                   ),
@@ -1149,10 +1209,10 @@ class _DemoScreen extends StatelessWidget {
                     ...queryParams.entries.map(
                       (e) => Text(
                         '${e.key}: ${e.value}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontFamily: 'monospace',
-                          color: Color(0xFF555555),
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -1172,10 +1232,10 @@ class _DemoScreen extends StatelessWidget {
                     ...payload.entries.map(
                       (e) => Text(
                         '${e.key}: ${e.value}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontFamily: 'monospace',
-                          color: Color(0xFF555555),
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -1196,8 +1256,8 @@ class _DemoScreen extends StatelessWidget {
                   icon: const Icon(Icons.arrow_forward_rounded, size: 16),
                   label: Text(r.label),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF111111),
-                    foregroundColor: Colors.white,
+                    backgroundColor: colorScheme.inverseSurface,
+                    foregroundColor: colorScheme.onInverseSurface,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10)),
@@ -1212,8 +1272,8 @@ class _DemoScreen extends StatelessWidget {
               icon: const Icon(Icons.arrow_back_rounded, size: 16),
               label: const Text('Go Back'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFF5F5F5),
-                foregroundColor: const Color(0xFF444444),
+                backgroundColor: colorScheme.surfaceContainerLow,
+                foregroundColor: colorScheme.onSurface,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10)),

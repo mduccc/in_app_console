@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/in_app_console.dart';
 
 import '../iac_device_info_ext_platform_interface.dart';
@@ -24,7 +24,7 @@ class IacDeviceInfoExtension extends InAppConsoleExtension {
   String get description => 'Display device information and system specs';
 
   @override
-  Widget get icon => const Icon(Icons.phone_android, color: Colors.black);
+  Widget get icon => const Icon(Icons.phone_android);
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {

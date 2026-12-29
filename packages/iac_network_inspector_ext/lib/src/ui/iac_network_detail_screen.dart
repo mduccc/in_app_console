@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:iac_network_inspector_ext/src/core/model/iac_network_rs.dart';
 import 'package:iac_network_inspector_ext/src/utils/curl_generator.dart';
@@ -56,10 +56,11 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: const Text(
@@ -69,12 +70,16 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
         titleSpacing: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Colors.grey[200]),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant,
+          ),
         ),
         actions: [
           IconButton(
             icon: Icon(_copied ? Icons.check : Icons.copy,
-                color: _copied ? Colors.green[600] : null),
+                color: _copied ? Colors.green : null),
             onPressed: _copyAsCurl,
             tooltip: 'Copy as CURL',
           ),
@@ -88,11 +93,12 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
               padding: const EdgeInsets.all(16),
               sliver: SliverMainAxisGroup(
                 slivers: [
-                  SliverToBoxAdapter(child: _buildOverviewSection()),
+                  SliverToBoxAdapter(
+                      child: _buildOverviewSection(colorScheme)),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                  _buildRequestSection(),
+                  _buildRequestSection(colorScheme),
                   const SliverToBoxAdapter(child: SizedBox(height: 24)),
-                  _buildResponseSection(),
+                  _buildResponseSection(colorScheme),
                 ],
               ),
             ),
@@ -102,18 +108,18 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
     );
   }
 
-  Widget _buildOverviewSection() {
+  Widget _buildOverviewSection(ColorScheme colorScheme) {
     final request = widget.networkData.request;
     final response = widget.networkData.response;
 
     return Card(
       // No margin: aligned with the request and response sections.
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      color: colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+        side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -139,10 +145,11 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
     );
   }
 
-  Widget _buildRequestSection() {
+  Widget _buildRequestSection(ColorScheme colorScheme) {
     final request = widget.networkData.request;
 
     return _buildSectionSliver(
+      colorScheme: colorScheme,
       title: 'Request',
       children: [
         // Query Parameters
@@ -152,7 +159,7 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          _buildKeyValueList(request.queryParameters),
+          _buildKeyValueList(colorScheme, request.queryParameters),
           const SizedBox(height: 16),
         ],
         // Headers
@@ -161,7 +168,7 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 8),
-        _buildKeyValueList(request.headers),
+        _buildKeyValueList(colorScheme, request.headers),
         if (request.body != null) const SizedBox(height: 16),
       ],
       hasBody: request.body != null,
@@ -169,10 +176,11 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
     );
   }
 
-  Widget _buildResponseSection() {
+  Widget _buildResponseSection(ColorScheme colorScheme) {
     final response = widget.networkData.response;
 
     return _buildSectionSliver(
+      colorScheme: colorScheme,
       title: 'Response',
       children: [
         // Error if present
@@ -180,25 +188,25 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.red.withValues(alpha: 0.1),
+              color: colorScheme.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.red),
+              border: Border.all(color: colorScheme.error),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Error',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: Colors.red,
+                    color: colorScheme.error,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   response.error!.message,
-                  style: const TextStyle(color: Colors.red),
+                  style: TextStyle(color: colorScheme.error),
                 ),
               ],
             ),
@@ -212,7 +220,7 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
-          _buildResponseHeaders(response.headers!),
+          _buildResponseHeaders(colorScheme, response.headers!),
           const SizedBox(height: 16),
         ],
       ],
@@ -223,6 +231,7 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
 
   /// A card-like section: [title], [children], then the body if [hasBody].
   Widget _buildSectionSliver({
+    required ColorScheme colorScheme,
     required String title,
     required List<Widget> children,
     required bool hasBody,
@@ -230,9 +239,9 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
   }) {
     return DecoratedSliver(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       sliver: SliverPadding(
         padding: const EdgeInsets.all(16),
@@ -276,7 +285,7 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
                 ),
               ),
               const SliverToBoxAdapter(child: SizedBox(height: 8)),
-              _buildBodySliver(body),
+              _buildBodySliver(colorScheme, body),
             ],
           ],
         ),
@@ -285,13 +294,13 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
   }
 
   /// The body, one line per item, so that only the visible lines are laid out.
-  Widget _buildBodySliver(_FormattedBody? body) {
+  Widget _buildBodySliver(ColorScheme colorScheme, _FormattedBody? body) {
     if (body == null) {
       return const SliverToBoxAdapter(child: LinearProgressIndicator());
     }
     return DecoratedSliver(
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
       ),
       sliver: SliverPadding(
@@ -332,10 +341,10 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
     );
   }
 
-  Widget _buildKeyValueList(Map<String, dynamic> map) {
+  Widget _buildKeyValueList(ColorScheme colorScheme, Map<String, dynamic> map) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
@@ -372,10 +381,13 @@ class _IacNetworkDetailScreenState extends State<IacNetworkDetailScreen> {
     );
   }
 
-  Widget _buildResponseHeaders(Map<String, List<String>> headers) {
+  Widget _buildResponseHeaders(
+    ColorScheme colorScheme,
+    Map<String, List<String>> headers,
+  ) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Column(

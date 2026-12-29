@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/in_app_console.dart';
 import 'package:in_app_console/src/core/console/in_app_console_internal.dart';
 
@@ -18,12 +18,13 @@ class _InAppConsoleExtensionsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final extensions = _console.getExtensions();
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: const Text(
@@ -33,7 +34,11 @@ class _InAppConsoleExtensionsScreenState
         titleSpacing: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: Colors.grey[200]),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant,
+          ),
         ),
       ),
       body: extensions.isEmpty
@@ -57,14 +62,15 @@ class _InAppConsoleExtensionsScreenState
     BuildContext context,
     InAppConsoleExtension extension,
   ) {
+    final colorScheme = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: colorScheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        side: BorderSide(color: Colors.grey[200]!, width: 1),
+        side: BorderSide(color: colorScheme.outlineVariant, width: 1),
       ),
       builder: (context) => DraggableScrollableSheet(
         initialChildSize: 0.85,
@@ -87,15 +93,20 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.extension_off_outlined, size: 48, color: Colors.grey[300]),
+          Icon(
+            Icons.extension_off_outlined,
+            size: 48,
+            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
+          ),
           const SizedBox(height: 12),
           Text(
             'No extensions registered',
-            style: TextStyle(fontSize: 15, color: Colors.grey[400]),
+            style: TextStyle(fontSize: 15, color: colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -116,6 +127,7 @@ class _ExtensionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final hasDescription = extension.description.isNotEmpty;
 
     return InkWell(
@@ -124,7 +136,10 @@ class _ExtensionTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           border: Border(
-            bottom: BorderSide(color: Colors.grey[100]!, width: 1),
+            bottom: BorderSide(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+              width: 1,
+            ),
           ),
         ),
         child: Row(
@@ -133,12 +148,15 @@ class _ExtensionTile extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.grey[50],
+                color: colorScheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey[200]!),
+                border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Center(
-                child: SizedBox(width: 22, height: 22, child: extension.icon),
+                child: IconTheme.merge(
+                  data: IconThemeData(color: colorScheme.onSurface),
+                  child: SizedBox(width: 22, height: 22, child: extension.icon),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -154,14 +172,19 @@ class _ExtensionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     hasDescription ? extension.description : '--',
-                    style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                    style: TextStyle(
+                        fontSize: 12, color: colorScheme.onSurfaceVariant),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: Colors.grey[300], size: 18),
+            Icon(
+              Icons.chevron_right,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+              size: 18,
+            ),
           ],
         ),
       ),
@@ -180,8 +203,9 @@ class _ExtensionDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
-      color: Colors.white,
+      color: colorScheme.surface,
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       child: SingleChildScrollView(
         controller: scrollController,
@@ -193,7 +217,7 @@ class _ExtensionDetails extends StatelessWidget {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: colorScheme.outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -205,11 +229,16 @@ class _ExtensionDetails extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: Colors.grey[50],
+                    color: colorScheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey[200]!),
+                    border: Border.all(color: colorScheme.outlineVariant),
                   ),
-                  child: Center(child: extension.icon),
+                  child: Center(
+                    child: IconTheme.merge(
+                      data: IconThemeData(color: colorScheme.onSurface),
+                      child: extension.icon,
+                    ),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -223,7 +252,8 @@ class _ExtensionDetails extends StatelessWidget {
                       ),
                       Text(
                         'v${extension.version}',
-                        style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                        style: TextStyle(
+                            fontSize: 12, color: colorScheme.onSurfaceVariant),
                       ),
                     ],
                   ),
@@ -231,7 +261,7 @@ class _ExtensionDetails extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 20),
-            Divider(height: 1, color: Colors.grey[200]),
+            Divider(height: 1, color: colorScheme.outlineVariant),
             const SizedBox(height: 20),
             _DetailRow(
                 label: 'ID', value: extension.id, icon: Icons.fingerprint),
@@ -243,7 +273,7 @@ class _ExtensionDetails extends StatelessWidget {
                   icon: Icons.description_outlined),
             ],
             const SizedBox(height: 20),
-            Divider(height: 1, color: Colors.grey[200]),
+            Divider(height: 1, color: colorScheme.outlineVariant),
             const SizedBox(height: 16),
             extension.buildWidget(context),
           ],
@@ -266,10 +296,11 @@ class _DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16, color: Colors.grey[400]),
+        Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -280,14 +311,14 @@ class _DetailRow extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
-                  color: Colors.grey[400],
+                  color: colorScheme.onSurfaceVariant,
                   letterSpacing: 0.6,
                 ),
               ),
               const SizedBox(height: 3),
               Text(
                 value,
-                style: TextStyle(fontSize: 14, color: Colors.grey[800]),
+                style: TextStyle(fontSize: 14, color: colorScheme.onSurface),
               ),
             ],
           ),

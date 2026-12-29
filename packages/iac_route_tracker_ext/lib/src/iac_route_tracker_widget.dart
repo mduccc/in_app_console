@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'iac_route_tracker_navigation_observer.dart';
@@ -80,12 +80,13 @@ class _IacRouteTrackerWidgetState extends State<IacRouteTrackerWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
-      color: Colors.white,
+      color: colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+        side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -106,8 +107,9 @@ class _IacRouteTrackerWidgetState extends State<IacRouteTrackerWidget> {
                     child: Icon(
                       _stackCopied ? Icons.check : Icons.copy_outlined,
                       size: 15,
-                      color:
-                          _stackCopied ? Colors.green[600] : Colors.grey[400],
+                      color: _stackCopied
+                          ? Colors.green
+                          : colorScheme.onSurfaceVariant,
                     ),
                   ),
               ],
@@ -136,8 +138,9 @@ class _IacRouteTrackerWidgetState extends State<IacRouteTrackerWidget> {
                     child: Icon(
                       _historyCopied ? Icons.check : Icons.copy_outlined,
                       size: 15,
-                      color:
-                          _historyCopied ? Colors.green[600] : Colors.grey[400],
+                      color: _historyCopied
+                          ? Colors.green
+                          : colorScheme.onSurfaceVariant,
                     ),
                   ),
               ],
@@ -161,9 +164,10 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
-        const Icon(Icons.route, color: Colors.black87, size: 28),
+        Icon(Icons.route, color: colorScheme.onSurface, size: 28),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -175,7 +179,8 @@ class _Header extends StatelessWidget {
               ),
               Text(
                 'Navigation routes and deep links',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(
+                    fontSize: 12, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -193,12 +198,13 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Text(
       '$title ($count)',
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.bold,
-        color: Colors.grey[700],
+        color: colorScheme.onSurfaceVariant,
       ),
     );
   }
@@ -211,13 +217,14 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
         message,
         style: TextStyle(
           fontSize: 13,
-          color: Colors.grey[400],
+          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
           fontStyle: FontStyle.italic,
         ),
       ),
@@ -238,6 +245,7 @@ class _StackEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final isNameEmpty = stackEntry.routeName.isEmpty;
     final hasPayload = stackEntry.payload != null;
     return Padding(
@@ -252,7 +260,9 @@ class _StackEntry extends StatelessWidget {
                 height: 22,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: isTop ? Colors.black87 : Colors.grey[200],
+                  color: isTop
+                      ? colorScheme.primary
+                      : colorScheme.surfaceContainerHigh,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -260,7 +270,9 @@ class _StackEntry extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: isTop ? Colors.white : Colors.grey[700],
+                    color: isTop
+                        ? colorScheme.onPrimary
+                        : colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -271,7 +283,9 @@ class _StackEntry extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: isTop ? FontWeight.w500 : FontWeight.normal,
-                    color: isNameEmpty ? Colors.grey[400] : null,
+                    color: isNameEmpty
+                        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
+                        : null,
                     fontStyle:
                         isNameEmpty ? FontStyle.italic : FontStyle.normal,
                   ),
@@ -282,15 +296,15 @@ class _StackEntry extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Colors.grey[100],
+                    color: colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: Text(
                     'TOP',
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      color: colorScheme.onSurface,
                     ),
                   ),
                 ),
@@ -303,14 +317,14 @@ class _StackEntry extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   stackEntry.payload.toString(),
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey[700],
+                    color: colorScheme.onSurfaceVariant,
                     fontFamily: 'monospace',
                   ),
                 ),
@@ -329,8 +343,9 @@ class _HistoryEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final isPush = entry.isPush;
-    final color = isPush ? Colors.blue[600]! : Colors.red[400]!;
+    final color = isPush ? Colors.blue[400]! : Colors.red[400]!;
     final icon = isPush ? Icons.arrow_upward : Icons.arrow_downward;
     final label = isPush ? 'PUSH' : 'POP';
     final t = entry.timestamp;
@@ -351,7 +366,7 @@ class _HistoryEntry extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -370,10 +385,8 @@ class _HistoryEntry extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     color: isNameEmpty
-                        ? Colors.grey[400]
-                        : isPush
-                            ? Colors.blue[600]
-                            : Colors.red[400],
+                        ? colorScheme.onSurfaceVariant.withValues(alpha: 0.7)
+                        : color,
                     fontStyle:
                         isNameEmpty ? FontStyle.italic : FontStyle.normal,
                   ),
@@ -381,7 +394,8 @@ class _HistoryEntry extends StatelessWidget {
               ),
               Text(
                 time,
-                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                style: TextStyle(
+                    fontSize: 11, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -392,14 +406,14 @@ class _HistoryEntry extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.grey[100],
+                  color: colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
                   entry.payload.toString(),
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.grey[700],
+                    color: colorScheme.onSurfaceVariant,
                     fontFamily: 'monospace',
                   ),
                 ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:iac_network_inspector_ext/src/core/iac_network_inspector_workflow.dart';
 import 'package:iac_network_inspector_ext/src/core/iac_network_interceptor.dart';
 import 'package:iac_network_inspector_ext/src/core/model/dio_wrapper.dart';

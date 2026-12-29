@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:in_app_console/in_app_console.dart';
 import 'package:path_provider/path_provider.dart';
@@ -170,13 +170,14 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
       margin: const EdgeInsets.all(16),
-      color: Colors.white,
+      color: colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+        side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -204,7 +205,7 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
                         'Save logs to a file via native dialog',
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey[600],
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -218,16 +219,16 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
 
             // Save state-based content
             if (_saveState == _SaveState.error)
-              _buildSaveErrorWidget()
+              _buildSaveErrorWidget(colorScheme)
             else
-              _buildIdleWidget(),
+              _buildIdleWidget(colorScheme),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildIdleWidget() {
+  Widget _buildIdleWidget(ColorScheme colorScheme) {
     return Column(
       children: [
         SizedBox(
@@ -237,8 +238,8 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
             icon: const Icon(Icons.save_alt),
             label: const Text('Save as file'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black87,
-              foregroundColor: Colors.white,
+              backgroundColor: colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
               elevation: 0,
               padding: const EdgeInsets.all(16),
               shape: RoundedRectangleBorder(
@@ -255,8 +256,8 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
             icon: const Icon(Icons.share),
             label: const Text('Share'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.black87,
-              side: BorderSide(color: Colors.grey[300]!),
+              foregroundColor: colorScheme.onSurface,
+              side: BorderSide(color: colorScheme.outlineVariant),
               padding: const EdgeInsets.all(16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -268,7 +269,7 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
           const SizedBox(height: 8),
           Text(
             _shareErrorMessage!,
-            style: TextStyle(fontSize: 12, color: Colors.red[700]),
+            style: TextStyle(fontSize: 12, color: colorScheme.error),
             textAlign: TextAlign.center,
           ),
         ],
@@ -276,30 +277,30 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
     );
   }
 
-  Widget _buildSaveErrorWidget() {
+  Widget _buildSaveErrorWidget(ColorScheme colorScheme) {
     return Column(
       children: [
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.red[50],
+            color: colorScheme.error.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.red[200]!),
+            border: Border.all(color: colorScheme.error.withValues(alpha: 0.4)),
           ),
           child: Column(
             children: [
-              const Icon(
+              Icon(
                 Icons.error,
-                color: Colors.red,
+                color: colorScheme.error,
                 size: 48,
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Export Failed',
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: Colors.red,
+                  color: colorScheme.error,
                 ),
               ),
               const SizedBox(height: 8),
@@ -309,7 +310,7 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[700],
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
             ],
@@ -323,8 +324,8 @@ class _ExportLogsWidgetState extends State<_ExportLogsWidget> {
             icon: const Icon(Icons.refresh),
             label: const Text('Try Again'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.black87,
-              foregroundColor: Colors.white,
+              backgroundColor: colorScheme.primary,
+              foregroundColor: colorScheme.onPrimary,
               elevation: 0,
               padding: const EdgeInsets.all(16),
               shape: RoundedRectangleBorder(

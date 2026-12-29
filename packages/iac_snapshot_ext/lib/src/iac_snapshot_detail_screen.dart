@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:in_app_console/in_app_console.dart';
 
@@ -32,6 +32,8 @@ class _IacSnapshotDetailScreenState extends State<IacSnapshotDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final report = widget.report;
     final logs = report.logs.reversed.toList();
 
@@ -52,10 +54,9 @@ class _IacSnapshotDetailScreenState extends State<IacSnapshotDetailScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: theme.scaffoldBackgroundColor,
+        surfaceTintColor: Colors.transparent,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -65,7 +66,8 @@ class _IacSnapshotDetailScreenState extends State<IacSnapshotDetailScreen> {
             ),
             Text(
               formatDateTime(report.capturedAt),
-              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+              style: TextStyle(
+                  fontSize: 12, color: colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -75,7 +77,7 @@ class _IacSnapshotDetailScreenState extends State<IacSnapshotDetailScreen> {
             onPressed: _copyJson,
             icon: Icon(
               _copied ? Icons.check : Icons.copy_outlined,
-              color: _copied ? Colors.green[600] : null,
+              color: _copied ? Colors.green : null,
             ),
           ),
         ],
@@ -98,6 +100,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Text(
@@ -105,7 +108,7 @@ class _SectionTitle extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.bold,
-          color: Colors.grey[700],
+          color: colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -119,13 +122,14 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
         message,
         style: TextStyle(
           fontSize: 13,
-          color: Colors.grey[400],
+          color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
           fontStyle: FontStyle.italic,
         ),
       ),
@@ -140,12 +144,13 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         children: [
@@ -183,6 +188,7 @@ class _SummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
@@ -190,7 +196,8 @@ class _SummaryRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+              style: TextStyle(
+                  fontSize: 13, color: colorScheme.onSurfaceVariant),
             ),
           ),
           Text(
@@ -198,7 +205,7 @@ class _SummaryRow extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,
-              color: valueColor ?? Colors.grey[800],
+              color: valueColor ?? colorScheme.onSurface,
             ),
           ),
         ],
@@ -215,15 +222,16 @@ class _ExtensionDataCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final json = const JsonEncoder.withIndent('  ').convert(data);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,7 +245,7 @@ class _ExtensionDataCard extends StatelessWidget {
             json,
             style: TextStyle(
               fontSize: 11,
-              color: Colors.grey[800],
+              color: colorScheme.onSurface,
               fontFamily: 'monospace',
             ),
           ),
@@ -254,13 +262,14 @@ class _LogEntry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final color = logTypeColor(log.type);
     return Container(
       margin: const EdgeInsets.only(bottom: 6),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +279,7 @@ class _LogEntry extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
+                  color: color.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -286,13 +295,15 @@ class _LogEntry extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   log.label!,
-                  style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                  style: TextStyle(
+                      fontSize: 11, color: colorScheme.onSurfaceVariant),
                 ),
               ],
               const Spacer(),
               Text(
                 formatTime(log.timestamp),
-                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                style: TextStyle(
+                    fontSize: 11, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
