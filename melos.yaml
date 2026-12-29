@@ -3,3 +3,11 @@ packages:
   - packages/*
   - example
   - ./
+
+scripts:
+  test:
+    run: dart run melos exec -c 1 --dir-exists=test --ignore=example -- flutter test
+    description: Run Flutter tests across the core package and all extensions.
+  analyze:
+    run: dart run melos exec -c 1 -- flutter analyze
+    description: Run flutter analyze across all packages.
