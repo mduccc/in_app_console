@@ -4,14 +4,15 @@ version: 3.0.0
 repository: https://github.com/mduccc/in_app_console/tree/main/packages/iac_network_inspector_ext
 
 environment:
-  sdk: ^3.5.4
-  flutter: '>=3.3.0'
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
     sdk: flutter
   in_app_console: ^4.0.0
   dio: ^5.9.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

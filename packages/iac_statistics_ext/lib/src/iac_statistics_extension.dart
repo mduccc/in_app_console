@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/in_app_console.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -396,7 +396,7 @@ class LogStatisticsExtension extends InAppConsoleExtension {
   String get description => 'View log statistics and analytics';
 
   @override
-  Widget get icon => const Icon(Icons.analytics_outlined, color: Colors.black);
+  Widget get icon => const Icon(Icons.analytics_outlined);
 
   @override
   void onInit(InAppConsoleExtensionContext extensionContext) {
@@ -682,6 +682,7 @@ class _StatisticsPanelState extends State<_StatisticsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final _PanelStats(
       :total,
       :info,
@@ -693,11 +694,11 @@ class _StatisticsPanelState extends State<_StatisticsPanel> {
     ) = _stats;
 
     return Card(
-      color: Colors.white,
+      color: colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+        side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -734,7 +735,8 @@ class _StatisticsPanelState extends State<_StatisticsPanel> {
             else
               Text(
                 'No repeated errors or warnings yet.',
-                style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                style: TextStyle(
+                    fontSize: 12, color: colorScheme.onSurfaceVariant),
               ),
             if (moduleHealth.isNotEmpty) ...[
               const SizedBox(height: 20),
@@ -759,21 +761,23 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
         const Icon(Icons.analytics, color: Colors.blue, size: 28),
         const SizedBox(width: 12),
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              const Text(
                 'Log Statistics',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
               Text(
                 'Real-time analytics across sessions',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(
+                    fontSize: 12, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -798,12 +802,13 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Text(
       title,
       style: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.bold,
-        color: Colors.grey[700],
+        color: colorScheme.onSurfaceVariant,
       ),
     );
   }
@@ -848,6 +853,7 @@ class _StatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Expanded(
       child: Column(
         children: [
@@ -861,7 +867,8 @@ class _StatChip extends StatelessWidget {
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+            style:
+                TextStyle(fontSize: 10, color: colorScheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -931,10 +938,15 @@ class _TimelineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 110,
       child: CustomPaint(
-        painter: _TimelinePainter(buckets: buckets),
+        painter: _TimelinePainter(
+          buckets: buckets,
+          gridColor: colorScheme.outlineVariant,
+          labelColor: colorScheme.onSurfaceVariant,
+        ),
         size: Size.infinite,
       ),
     );
@@ -942,9 +954,15 @@ class _TimelineChart extends StatelessWidget {
 }
 
 class _TimelinePainter extends CustomPainter {
-  const _TimelinePainter({required this.buckets});
+  const _TimelinePainter({
+    required this.buckets,
+    required this.gridColor,
+    required this.labelColor,
+  });
 
   final List<StatsTimeBucket> buckets;
+  final Color gridColor;
+  final Color labelColor;
 
   static const _chartH = 80.0;
   static const _barGap = 2.0;
@@ -954,7 +972,7 @@ class _TimelinePainter extends CustomPainter {
     if (buckets.isEmpty) return;
 
     final gridPaint = Paint()
-      ..color = Colors.grey[200]!
+      ..color = gridColor
       ..strokeWidth = 1;
 
     for (final pct in [0.25, 0.5, 1.0]) {
@@ -1008,7 +1026,7 @@ class _TimelinePainter extends CustomPainter {
         final tp = TextPainter(
           text: TextSpan(
             text: label,
-            style: TextStyle(fontSize: 9, color: Colors.grey[600]),
+            style: TextStyle(fontSize: 9, color: labelColor),
           ),
           textDirection: TextDirection.ltr,
         )..layout();
@@ -1030,7 +1048,10 @@ class _TimelinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TimelinePainter old) => old.buckets != buckets;
+  bool shouldRepaint(_TimelinePainter old) =>
+      old.buckets != buckets ||
+      old.gridColor != gridColor ||
+      old.labelColor != labelColor;
 }
 
 // ─── Module health list ───────────────────────────────────────────────────────
@@ -1043,6 +1064,7 @@ class _ModuleHealthList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       children: modules.map((m) {
         final pct = (m.score * 100).round();
@@ -1071,7 +1093,8 @@ class _ModuleHealthList extends StatelessWidget {
                   'E:${m.errors} W:${m.warnings} I:${m.infos}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                  style: TextStyle(
+                      fontSize: 11, color: colorScheme.onSurfaceVariant),
                 ),
               ),
               const SizedBox(width: 8),
@@ -1105,11 +1128,12 @@ class _AlgorithmToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.grey[100],
+        color: colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey[300]!),
+        border: Border.all(color: colorScheme.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1154,6 +1178,7 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -1172,7 +1197,7 @@ class _Segment extends StatelessWidget {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w500,
-            color: active ? Colors.white : Colors.grey[500],
+            color: active ? Colors.white : colorScheme.onSurfaceVariant,
           ),
         ),
       ),

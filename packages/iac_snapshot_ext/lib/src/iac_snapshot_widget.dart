@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/in_app_console.dart';
 
 import 'iac_snapshot_detail_screen.dart';
@@ -38,12 +38,13 @@ class _IacSnapshotWidgetState extends State<IacSnapshotWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
-      color: Colors.white,
+      color: colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey[200]!),
+        side: BorderSide(color: colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -61,20 +62,20 @@ class _IacSnapshotWidgetState extends State<IacSnapshotWidget> {
                     key: const ValueKey('iac_snapshot_capture_button'),
                     onPressed: _capturing ? null : _capture,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black87,
-                      foregroundColor: Colors.white,
+                      backgroundColor: colorScheme.primary,
+                      foregroundColor: colorScheme.onPrimary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     icon: _capturing
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: colorScheme.onPrimary,
                             ),
                           )
                         : const Icon(Icons.camera_alt_outlined, size: 18),
@@ -90,7 +91,7 @@ class _IacSnapshotWidgetState extends State<IacSnapshotWidget> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
-                          color: Colors.grey[700],
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -100,7 +101,7 @@ class _IacSnapshotWidgetState extends State<IacSnapshotWidget> {
                         child: Icon(
                           Icons.delete_outline,
                           size: 16,
-                          color: Colors.grey[400],
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                   ],
@@ -113,7 +114,8 @@ class _IacSnapshotWidgetState extends State<IacSnapshotWidget> {
                       'No snapshots yet',
                       style: TextStyle(
                         fontSize: 13,
-                        color: Colors.grey[400],
+                        color:
+                            colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
                         fontStyle: FontStyle.italic,
                       ),
                     ),
@@ -139,9 +141,10 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
-        const Icon(Icons.camera_alt_outlined, color: Colors.black87, size: 28),
+        Icon(Icons.camera_alt_outlined, color: colorScheme.onSurface, size: 28),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -153,7 +156,8 @@ class _Header extends StatelessWidget {
               ),
               Text(
                 'Logs and extension data at a point in time',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(
+                    fontSize: 12, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -171,6 +175,7 @@ class _SnapshotTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final errorCount = report.countOf(InAppLoggerType.error);
     return InkWell(
       onTap: onTap,
@@ -179,7 +184,8 @@ class _SnapshotTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         child: Row(
           children: [
-            Icon(Icons.description_outlined, size: 18, color: Colors.grey[600]),
+            Icon(Icons.description_outlined,
+                size: 18, color: colorScheme.onSurfaceVariant),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -194,7 +200,8 @@ class _SnapshotTile extends StatelessWidget {
                   Text(
                     '${pluralize(report.logs.length, 'log')} · '
                     '${pluralize(report.extensionData.length, 'extension')}',
-                    style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                    style: TextStyle(
+                        fontSize: 11, color: colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -204,7 +211,7 @@ class _SnapshotTile extends StatelessWidget {
                 margin: const EdgeInsets.only(right: 6),
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.1),
+                  color: Colors.red.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -216,7 +223,11 @@ class _SnapshotTile extends StatelessWidget {
                   ),
                 ),
               ),
-            Icon(Icons.chevron_right, size: 18, color: Colors.grey[300]),
+            Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
           ],
         ),
       ),

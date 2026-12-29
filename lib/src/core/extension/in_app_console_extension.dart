@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:in_app_console/src/core/extension/in_app_console_extension_context.dart';
 
 /// Abstract interface for In-App Console extensions.

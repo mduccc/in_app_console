@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'iac_device_info_model.dart';
@@ -10,15 +10,16 @@ class IacDeviceInfoWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return FutureBuilder<IacDeviceInfoModel>(
       future: deviceInfoFuture,
       builder: (context, snapshot) {
         return Card(
-          color: Colors.white,
+          color: colorScheme.surface,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: Colors.grey[200]!),
+            side: BorderSide(color: colorScheme.outlineVariant),
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -47,9 +48,10 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       children: [
-        const Icon(Icons.phone_android, color: Colors.black87, size: 28),
+        Icon(Icons.phone_android, color: colorScheme.onSurface, size: 28),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -61,7 +63,8 @@ class _Header extends StatelessWidget {
               ),
               Text(
                 'Hardware & system information',
-                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                style: TextStyle(
+                    fontSize: 12, color: colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -78,21 +81,22 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.red[50],
+        color: colorScheme.error.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.red[200]!),
+        border: Border.all(color: colorScheme.error.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: Colors.red),
+          Icon(Icons.error_outline, color: colorScheme.error),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Failed to load device info: $error',
-              style: const TextStyle(fontSize: 12, color: Colors.red),
+              style: TextStyle(fontSize: 12, color: colorScheme.error),
             ),
           ),
         ],
@@ -132,6 +136,7 @@ class _InfoViewState extends State<_InfoView> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
     final ratio = MediaQuery.devicePixelRatioOf(context);
     final physicalWidth = (size.width * ratio).toStringAsFixed(0);
@@ -142,7 +147,7 @@ class _InfoViewState extends State<_InfoView> {
       children: [
         _InfoRow(
           icon: isAndroid ? Icons.android : Icons.apple,
-          iconColor: isAndroid ? Colors.green : Colors.grey[800]!,
+          iconColor: isAndroid ? Colors.green : colorScheme.onSurface,
           label: 'Platform',
           value: widget.model.platform,
         ),
@@ -202,8 +207,8 @@ class _InfoViewState extends State<_InfoView> {
             icon: Icon(_copied ? Icons.check : Icons.copy, size: 18),
             label: Text(_copied ? 'Copied!' : 'Copy to Clipboard'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.black87,
-              side: BorderSide(color: Colors.grey[300]!),
+              foregroundColor: colorScheme.onSurface,
+              side: BorderSide(color: colorScheme.outlineVariant),
               padding: const EdgeInsets.all(16),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -231,18 +236,20 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: iconColor ?? Colors.grey[600]),
+          Icon(icon, size: 16, color: iconColor ?? colorScheme.onSurfaceVariant),
           const SizedBox(width: 10),
           SizedBox(
             width: 110,
             child: Text(
               label,
-              style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+              style: TextStyle(
+                  fontSize: 13, color: colorScheme.onSurfaceVariant),
             ),
           ),
           Expanded(
