@@ -14,7 +14,14 @@ void main() {
         .setMockMethodCallHandler(
       channel,
       (MethodCall methodCall) async {
-        return '42';
+        switch (methodCall.method) {
+          case 'getCpuUsage':
+            return 25.5;
+          case 'getMemoryInfo':
+            return {'usedMem': 1024, 'totalMem': 4096};
+          default:
+            return null;
+        }
       },
     );
   });
@@ -24,7 +31,14 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('getPlatformVersion', () async {
-    expect(await platform.getPlatformVersion(), '42');
+  test('getCpuUsage', () async {
+    expect(await platform.getCpuUsage(), 25.5);
+  });
+
+  test('getMemoryInfo', () async {
+    expect(
+      await platform.getMemoryInfo(),
+      {'usedMem': 1024, 'totalMem': 4096},
+    );
   });
 }
